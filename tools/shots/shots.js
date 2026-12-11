@@ -37,6 +37,12 @@ SHOTS["desk-en"] = { ...SHOTS.desk, lang: "en" };
 // JS なしのときの入口の静止画 (assets/hero-poster*.jpg の元)。実演を reduced の場面 (still) で止めた絵
 SHOTS["hero-mas"] = { mode: "bare", lang: "ja", size: [1280, 720], part: "hero", edition: "mas" };
 SHOTS["hero-mas-en"] = { ...SHOTS["hero-mas"], lang: "en" };
+// フル版の入口 (still = Paste Stack の途中)。確認用に 選ぶだけで貼った直後 (at 秒) と最後 (ペースト記録) も
+SHOTS["hero-full"] = { ...SHOTS["hero-mas"], edition: "full" };
+SHOTS["hero-full-en"] = { ...SHOTS["hero-full"], lang: "en" };
+SHOTS["hero-full-pick"] = { ...SHOTS["hero-full"], seek: { before: "stack", by: 0.6 } };
+SHOTS["hero-full-end"] = { ...SHOTS["hero-full"], seek: "end" };
+SHOTS["hero-full-end-en"] = { ...SHOTS["hero-full-end"], lang: "en" };
 
 // 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
 const EN_CAPTURE = { C: "C-templates-light.png" };

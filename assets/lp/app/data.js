@@ -715,7 +715,24 @@ export const DATA = {
       "Copy & Switch Back": "コピーして元のアプリへ",
       "Close": "閉じる",
       "Copy": "コピー",
-      "Image": "画像"
+      "Image": "画像",
+      "Paste": "貼り付け",
+      "Delete": "削除",
+      "Tabs": "タブ",
+      "Paste Stack": "Paste Stack",
+      "Reverse order": "順序を反転",
+      "All items pasted": "すべて貼り付けました",
+      "Next: %@ · %lld left": "次: %@ · 残り %lld",
+      "Paste Records": "ペースト記録",
+      "All Time": "全期間",
+      "Code": "コード",
+      "Number": "数値",
+      "Natural Language": "自然文",
+      "All %lld Items": "全 %lld 件",
+      "%lld characters": "%lld 文字",
+      "Copy Text": "テキストをコピー",
+      "Recording": "記録中",
+      "Select a Result to View Details": "結果を選択すると詳細が表示されます"
     }
   },
   "en": {
@@ -1435,7 +1452,25 @@ export const DATA = {
       "Copy & Switch Back": "Copy & Switch Back",
       "Close": "Close",
       "Copy": "Copy",
-      "Image": "Image"
+      "Image": "Image",
+      "Paste": "Paste",
+      "Delete": "Delete",
+      "Tabs": "Tabs",
+      "Paste Stack": "Paste Stack",
+      "Reverse order": "Reverse order",
+      "All items pasted": "All items pasted",
+      "Next: %@ · %lld left": "Next: %@ · %lld left",
+      "Paste Records": "Paste Records",
+      "All Time": "All Time",
+      "Code": "Code",
+      "Number": "Number",
+      "Natural Language": "Natural Language",
+      "All %lld Items": "All %lld Items",
+      "%lld characters": "%lld characters",
+      "%lld characters#one": "1 character",
+      "Copy Text": "Copy Text",
+      "Recording": "Recording",
+      "Select a Result to View Details": "Select a Result to View Details"
     }
   }
 };

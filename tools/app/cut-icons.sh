@@ -87,3 +87,13 @@ cut preview-car-002    photo  ja/E-picker-dark.png 112 46 182 274
 
 python3 "$(dirname "$0")/strip-png.py" "$dest"/*.png
 ls "$dest" | wc -l
+
+# フル版の入口の実演: ペースト記録のナビ (1.3 の素材には無いので、10-09 のフル版 LP の撮影から切る)。
+# この 2 枚は窓の上端が 1.3 の素材より 6pt 下 (タイトル帯の差、nav-clipboard-off との差分の最小で実測) なので y に +6。
+# 1.3 の座標では ペースト記録 = 2 行目 (y=146)、レポートは 3 行目 (y=184) に下がる (MainPage.swift:12 visibleCases)
+site="$(cd "$(dirname "$0")/../.." && pwd)/assets"
+srgb_site() { local f="$tmp/site_$1"; [ -f "$f" ] || sips --matchTo "/System/Library/ColorSync/Profiles/sRGB Profile.icc" "$site/$1" --out "$f" >/dev/null; echo "$f"; }
+cut_site() { local s; s="$(srgb_site "$3")"
+  sips -c "$(px "$7")" "$(px "$6")" --cropOffset "$(px "$5")" "$(px "$4")" "$s" --out "$dest/$1.png" >/dev/null; }
+cut_site nav-archive    window   full-report-paste.png 20 154 24 30
+cut_site nav-archive-on selected full-archive.png      20 154 24 30

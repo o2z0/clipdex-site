@@ -270,3 +270,70 @@
 .cdx-preview-frame { position: absolute; left: 12px; top: 34px; width: 306px; height: 274px; display: flex; justify-content: center; } /* aspect fit で中央 */
 .cdx-preview-frame img { height: 274px; }
 .cdx-preview-frame::after { content: ""; position: absolute; inset: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--cdx-thumb-border); } /* 枠は画像の上 */
+
+/* ================================================================ フル版の入口の実演だけの部品
+   寸法と色はコード (de4b36fc) から写し、実機との照合はしない (spec「精度を課す範囲」: 実機素材が無い) */
+
+/* ---- サイドバー: ペースト記録が 2 行目、レポートは 3 行目 (MainPage.swift:12、行のピッチ 38 = 34 + 間 4) */
+.cdx-nav[data-row="2"] { top: 184px; }
+
+/* ---- ペースト記録のページ (ArchiveSearchView.swift:22-44) */
+/* 隠すのは visibility (display: none だと台本の的 = 検索窓・1 行目が測れず、track の的が仮の点に落ちて尺が揺れる) */
+.cdx-archive { visibility: hidden; position: absolute; inset: 0; }
+.cdx[data-page="archive"] .cdx-archive { visibility: inherit; }
+.cdx[data-page="archive"] :is(.cdx-search, .cdx-tabs, .cdx-band-rule, .cdx-list, .cdx-cap, .cdx-fab) { display: none !important; }
+.cdx-arch-search { position: absolute; left: 20px; right: 20px; top: 16px; height: 32px;           /* 上 16 (BandMetrics.top)、高さ 32 (SearchBoxMetrics) */
+  border-radius: 7px; box-shadow: inset 0 0 0 1px var(--cdx-hairline); }                          /* ClipdexSearchBox.swift:20-22 */
+.cdx-arch-search[data-focus="true"] { box-shadow: inset 0 0 0 1.5px var(--cdx-focus); }
+.cdx-arch-glass { position: absolute; left: 10px; top: 8px; width: 16px; height: 16px; }          /* magnifyingglass 12pt + 左 12 (切り出しの余白を差し引く) */
+.cdx-arch-query { position: absolute; left: 32px; right: 32px; top: 0; font-size: 13px; line-height: 32px; white-space: nowrap; overflow: hidden; }
+.cdx-arch-query:empty::before { content: attr(data-placeholder); color: var(--cdx-placeholder); }
+.cdx-arch-clear { position: absolute; right: 10px; top: 8px; width: 16px; height: 16px; }
+.cdx-arch-filters { position: absolute; left: 20px; right: 20px; top: 60px; display: flex; flex-direction: column; gap: 12px; } /* 検索窓の下 12、行の間 12 (ArchiveFilterBar.swift:36-102) */
+.cdx-arch-chips { display: flex; align-items: center; gap: 6px; height: 25px; }
+.cdx-arch-app { gap: 4px; }
+.cdx-arch-app[data-zero] { opacity: 0.4; }
+.cdx-arch-app-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.cdx-arch-app-count { font-size: 11px; color: var(--cdx-text-3); font-variant-numeric: tabular-nums; }
+.cdx-arch-rule { height: 1px; background: var(--cdx-hairline); }
+.cdx-arch-rule--top { position: absolute; left: 0; right: 0; top: 134px; }
+.cdx-arch-rule--bottom { position: absolute; left: 0; right: 0; bottom: 42px; }
+.cdx-arch-list { position: absolute; left: 0; right: 361px; top: 135px; bottom: 43px; overflow: hidden; padding-top: 20px; box-sizing: border-box; } /* 1 行目の上 20 (ArchiveSearchView.swift:139) */
+.cdx-arch-vrule { position: absolute; right: 360px; top: 135px; bottom: 43px; width: 1px; background: var(--cdx-hairline); }
+.cdx-arch-row { height: 92px; margin: 0 20px 8px; padding: 12px; box-sizing: border-box; }       /* 12×2 + 16 + 8 + 44 = 92、ピッチ 100 (ArchiveResultRow.swift:10-12) */
+.cdx-arch-meta { display: flex; align-items: center; gap: 4px; height: 16px; font-size: 11px; line-height: 16px; color: var(--cdx-text-2); white-space: nowrap; }
+.cdx-arch-snippet { margin-top: 8px; height: 44px; overflow: hidden; font-size: 14px; line-height: 22px; color: var(--cdx-text-1);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cdx-arch-row[aria-selected="true"] { background: rgb(255 255 255 / 0.075); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); } /* clipdexClipCardSelected / Ring (DesignTokens.swift:202-222) */
+.cdx-arch-doc { display: inline-grid; place-items: center; flex: none; border-radius: 4px; background: rgb(255 255 255 / 0.12); color: rgb(255 255 255 / 0.75); }
+.cdx-arch-doc svg { width: 75%; height: 75%; }
+.cdx-arch-detail { position: absolute; right: 0; width: 360px; top: 135px; bottom: 43px; display: flex; flex-direction: column; }
+.cdx-arch-none { margin: auto; font-size: 11px; color: var(--cdx-text-2); }
+.cdx-arch-dhead { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }      /* ArchiveDetailPanel.swift:50-75 */
+.cdx-arch-dname { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 17px; font-weight: 500; color: var(--cdx-text-1); }
+.cdx-arch-dmeta { font-size: 11px; line-height: 14px; color: var(--cdx-text-2); white-space: nowrap; overflow: hidden; }
+.cdx-arch-dbody { flex: 1; padding: 16px 20px; font: 13px/19px var(--cdx-mono); color: var(--cdx-text-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cdx-arch-dfoot { display: flex; justify-content: space-between; padding: 12px 20px; box-shadow: inset 0 1px 0 var(--cdx-hairline); }
+.cdx-arch-btn { height: 30px; padding: 0 16px; border-radius: 7px; font-size: 13px; line-height: 30px; color: var(--cdx-text-1); background: rgb(255 255 255 / 0.08); } /* ClipdexButtonStyle.swift:5-54 */
+.cdx-arch-btn--danger { background: transparent; color: rgb(255 107 107 / 0.95); box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.475); }
+.cdx-arch-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: var(--cdx-text-3); }                                                     /* footerBandHeight 42 (DesignTokens.swift:30) */
+
+/* ---- Paste Stack のパネル (PasteStackPanel.swift / PasteStackPanelView.swift) */
+.cdx.cdx-stack { width: 260px; height: 240px; border-radius: 12px; overflow: hidden; background: var(--cdx-card);   /* 260×240 (Panel:9)、地 clipdexContentCard (View:16-18) */
+  display: flex; flex-direction: column;
+  box-shadow: 0 0 0 1px var(--cdx-panel-border), 0 18px 48px rgb(0 0 0 / 0.5); }                  /* 枠は titled の窓の縁、影は窓の影 (近似) */
+.cdx-stack-close { position: absolute; left: 16px; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #898989; } /* key でない窓の信号の灰 (traffic-inactive の実測) */
+.cdx-stack-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 12px 0 46px; } /* headerHeight 46、左 46 (DesignTokens.swift:43,49) */
+.cdx-stack-title { font-size: 11px; color: var(--cdx-text-2); }
+.cdx-stack-count { font-size: 11px; color: var(--cdx-text-3); font-variant-numeric: tabular-nums; }
+.cdx-stack-rule { flex: none; height: 1px; background: var(--cdx-hairline); }
+.cdx-stack-list { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.cdx-stack-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 14px; line-height: 17px; color: var(--cdx-text-2); } /* (View:71-90) */
+.cdx-stack-row[data-next="true"] { color: var(--cdx-text-1); background: var(--cdx-selection); }
+.cdx-stack-no { flex: none; width: 18px; text-align: right; font-size: 11px; color: var(--cdx-text-3); font-variant-numeric: tabular-nums; }
+.cdx-stack-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdx-stack-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--cdx-text-2); }
+.cdx-stack-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 33px; box-sizing: border-box; }
+.cdx-stack-status { flex: 1; min-width: 0; font-size: 11px; color: var(--cdx-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdx-stack-reverse { flex: none; display: grid; place-items: center; color: var(--cdx-text-2); }

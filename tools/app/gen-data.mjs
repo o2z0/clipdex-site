@@ -39,6 +39,13 @@ const UI_KEYS = [
   "Apps", "Groups", "Date", "Ungrouped", "Show More", "This Week", "Last Week", "Last 30 Days",
   // ⇧⌘V のピッカー (キーヒントは App Store 版の文言、プレビューの題の行)
   "Copy & Switch Back", "Close", "Copy", "Image",
+  // フル版の入口の実演: ピッカーのキーヒント (PickerKeyHintFooter.swift、↵ は ReuseActionCopy.action のフル版側)
+  "Paste", "Delete", "Tabs",
+  // Paste Stack のパネル (PasteStackPanelView.swift / PasteStackCopy.swift)
+  "Paste Stack", "Reverse order", "All items pasted", "Next: %@ · %lld left",
+  // ペースト記録のページ (MainPage.swift / ArchiveFilterBar.swift / ArchiveDetailPanel.swift / RecordingStatus.swift)
+  "Paste Records", "All Time", "Code", "Number", "Natural Language", "All %lld Items", "%lld characters", "Copy Text", "Recording",
+  "Select a Result to View Details",
 ];
 
 // アプリの表示名 (システムが返す名前なので xcstrings には無い)。素材 D のアプリの token から写す。

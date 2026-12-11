@@ -53,6 +53,7 @@ import { mountMainWindow } from "../../assets/lp/app/main-window.js";
 import { mountPicker } from "../../assets/lp/app/picker.js";
 import { compose } from "./compose.js";
 import { mountDesktop, STAGE_TEXT } from "../../assets/lp/hero/desktop.js";
+import { markTime } from "../../assets/lp/puppet/script.js";
 import { createHero } from "../../assets/lp/hero/hero.js";
 import { DATA } from "../../assets/lp/app/data.js";
 
@@ -105,7 +106,12 @@ try {
     const figure = el("figure", { style: "position:absolute;inset:0;margin:0;width:1280px;height:720px;overflow:hidden" });
     figure.append(el("div", { "data-hero": "" }));
     stage.append(figure);
-    createHero(figure, { lang: shot.lang, edition: shot.edition, reduced: true });
+    const hero = createHero(figure, { lang: shot.lang, edition: shot.edition, reduced: true });
+    // seek: "end" = 最後 / { before: 合図, by: 秒 } = 合図の何秒前 (確認用の場面)
+    if (shot.seek) {
+      const p = hero.puppet;
+      p.seek(shot.seek === "end" ? p.duration : markTime(p.plan, shot.seek.before) - shot.seek.by);
+    }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } else if (shot.part === "desk") {
     mountDesktop(stage, { lang: shot.lang, edition: shot.edition }).update(deskView(shot.lang));

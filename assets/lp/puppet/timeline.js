@@ -59,6 +59,19 @@ export function scrubStep(duration, step) {
   return duration / n;
 }
 
+/**
+ * (LP で追加、持ち込み元には無い) range に書く step と max の文字列。ブラウザは range の値を 10 進で step に丸めるので、
+ * duration / n をそのまま書くと n × step が max をわずかに超え、End が最後の 1 刻み手前で止まる (ClipDex の LP のフル版で実測)。
+ * step を 1µs 単位に切り上げ、max = step × n を 10 進で書く (max は duration より最大 n µs 長い。seek は duration で止まる)。
+ */
+export function scrubRange(duration, step) {
+  const s = scrubStep(duration, step);
+  if (!(duration > 0) || !Number.isFinite(duration)) return { step: String(s), max: String(Math.max(0, duration || 0)) };
+  const n = Math.max(1, Math.round(duration / s));
+  const micro = Math.ceil(s * 1e6 - 1e-6);
+  return { step: String(micro / 1e6), max: String((micro * n) / 1e6) };
+}
+
 // ---- DOM ------------------------------------------------------------------
 
 /**
@@ -153,9 +166,10 @@ export function createTimeline(root, { clock, chapters = [], step, texts = {} } 
     toggle.disabled = !(duration > 0);
     if (grabbing || duration === rangeFor) return;
     rangeFor = duration;
-    scrub.max = String(duration);
-    shownStep = scrubStep(duration, step);
-    scrub.step = String(shownStep);
+    const range = scrubRange(duration, step);
+    scrub.max = range.max;
+    shownStep = Number(range.step);
+    scrub.step = range.step;
     scrub.disabled = !(duration > 0);
   }
 

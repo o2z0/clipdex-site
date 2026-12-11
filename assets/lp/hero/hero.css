@@ -26,7 +26,7 @@
   overflow: hidden;
 }
 .desk-app { transform-origin: 0 0; }
-.desk-app > .cdx { box-shadow: 0 0 0 0.5px rgb(0 0 0 / .95), 0 17px 40px rgb(0 0 0 / .6); }
+.desk-app > .cdx:not(.cdx-stack) { box-shadow: 0 0 0 0.5px rgb(0 0 0 / .95), 0 17px 40px rgb(0 0 0 / .6); }
 .desk-app > .cdx-picker { border-radius: 16px; }
 
 /* タイトルバー */
@@ -99,3 +99,4 @@
 .hero-timeline.is-shown { opacity: 1; visibility: visible; transition: opacity .25s ease; }
 .hero-timeline .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
 @media (prefers-reduced-motion: reduce) { .hero-timeline { transition: none; } }
+.desk-stack { z-index: 21; }

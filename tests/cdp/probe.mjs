@@ -1,6 +1,8 @@
 import { openPage, sleep } from "./kit.mjs";
 import { riseState } from "../../assets/lp/rise.js";
 import { focusTransform } from "../../assets/lp/stage.js";
+import { TARGET } from "../../assets/lp/hero/script-mas.js";
+import { TARGET_FULL } from "../../assets/lp/hero/script-full.js";
 
 const usage = "Usage: node tests/cdp/probe.mjs <base-url> [--only <name>] [--pages / /full/ …]";
 const expectedEdition = new Map([
@@ -653,19 +655,28 @@ const HERO_STATE = `(() => {
     toggle: document.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') };
 })()`;
 
+// 版ごとの実演: 章の数、ラベルを押したときの場面 [章の番号, 場面]、最後の場面、台本の的
+const HERO = {
+  mas: { bands: 5, labels: [[2, "paste"], [3, "search"], [0, "copy"]], end: "report", targets: TARGET, stack: false },
+  full: { bands: 3, labels: [[1, "stack"], [2, "archive"], [0, "autopaste"]], end: "archive", targets: TARGET_FULL, stack: true },
+};
+
 async function hero(base, path) {
-  if (!STORE_PAGES.has(path)) return "";
+  const expect = HERO[STORE_PAGES.has(path) ? "mas" : "full"];
   const failures = [];
   await visit(base, path, {}, async (page) => {
     await riseToEnd(page);
     const booted = await page.ev(HERO_STATE);
-    if (booted.bands !== 5 || !(booted.max > 5) || !booted.scene || booted.stack) failures.push(`boot ${JSON.stringify(booted)}`);
+    if (booted.bands !== expect.bands || !(booted.max > 5) || !booted.scene || booted.stack !== expect.stack) failures.push(`boot ${JSON.stringify(booted)}`);
+    // 台本の的が全部 DOM にある (無いと track の的は黙って仮の点 guess に向かう)
+    const missing = await page.ev(`(() => ${JSON.stringify(Object.values(expect.targets))}.filter((sel) => !document.querySelector('.hero-stage ' + sel)))()`);
+    if (missing.length) failures.push(`台本の的が無い ${missing.join(" / ")}`);
     await sleep(600);
     const later = await page.ev(HERO_STATE);
     if (!(later.time > booted.time)) failures.push(`再生が進まない ${booted.time} → ${later.time}`);
 
     // 章のラベル: 押すとその場面
-    for (const [index, scene] of [[2, "paste"], [3, "search"], [0, "copy"]]) {
+    for (const [index, scene] of expect.labels) {
       await page.ev(`document.querySelectorAll('.puppet-timeline__label')[${index}].click()`);
       const state = await page.ev(HERO_STATE);
       if (state.scene !== scene) failures.push(`章 ${index + 1} → ${state.scene} expected=${scene}`);
@@ -679,7 +690,7 @@ async function hero(base, path) {
     if (!focused.focus.includes("puppet-timeline__scrub")) failures.push(`Tab でつまみに来ない focus=${focused.focus}`);
     await pressKey(page, "End");
     const end = await page.ev(HERO_STATE);
-    if (end.scene !== "report" || Math.abs(end.time - end.max) > 1e-6) failures.push(`End → ${JSON.stringify(end)}`);
+    if (end.scene !== expect.end || Math.abs(end.time - end.max) > 1e-6) failures.push(`End → ${JSON.stringify(end)}`);
     await pressKey(page, "ArrowLeft");
     const left = await page.ev(HERO_STATE);
     if (!(left.time < end.time)) failures.push(`← で戻らない ${end.time} → ${left.time}`);

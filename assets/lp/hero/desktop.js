@@ -3,6 +3,7 @@
 // 出ていない部品も DOM には置いたまま visibility: hidden で隠す (display: none だと puppet が測れない)。
 import { el, text, mountMainWindow } from "../app/main-window.js";
 import { mountPicker } from "../app/picker.js";
+import { mountStackPanel } from "../app/stack-panel.js";
 
 export const SPACE = { width: 1280, height: 720 };   // figure.window の 16:9
 
@@ -18,6 +19,8 @@ export const STAGE_TEXT = {
       { key: "change", label: "変更点", value: "検索が速くなり、タグで絞り込めるようになりました。" },
       { key: "date", label: "公開日", value: "2026 年 12 月 8 日" },
     ],
+    // フル版だけ 4 つ目の欄 (Paste Stack で 3 件を積むため。fieldsFor)
+    extra: { key: "os", label: "対応 OS", value: "macOS 14 以降" },
     doc: "お知らせ.txt",
     edited: "編集済み",
     draft: "今週のお知らせ\n\n",
@@ -31,20 +34,30 @@ export const STAGE_TEXT = {
       { key: "change", label: "What's new", value: "Search is faster, and you can filter by tags." },
       { key: "date", label: "Released", value: "December 8, 2026" },
     ],
+    extra: { key: "os", label: "Requires", value: "macOS 14 or later" },
     doc: "Announcement.txt",
     edited: "Edited",
     draft: "This week's news\n\n",
   },
 };
 
+// ブラウザに並べる欄。フル版は 4 つ目 (対応 OS) を足す
+export function fieldsFor(text, edition = "mas") {
+  return edition === "full" ? [...text.fields, text.extra] : text.fields;
+}
+
 // 置き場 (space の px)。ClipDex の窓は実寸 (1280×860 / 380×520) を scale で縮めて置く。
 // main は zoom 0 = 右下の脇役、1 = 中央に大きく (検索・レポートの場面)。間は線形に補う
 export const LAYOUT = {
   browser: { x: 40, y: 44, w: 600, h: 400 },
+  browserFullH: 480,                            // フル版は欄が 4 つなので縦に伸ばす
   editor: { x: 676, y: 44, w: 564, h: 330 },
   mainSide: { x: 588, y: 262, scale: 0.5 },
   mainFront: { x: 141, y: 24, scale: 0.78 },   // 998×671 を中央に (下端 695)
   picker: { x: 812, y: 104, scale: 0.62 },
+  // Paste Stack のパネル (フル版)。実物はカーソルの左下 (右上の角 = カーソル − 8、PasteStackPanel.swift:63-68)。
+  // ⇧↵ を押すときのカーソル (ピッカーの 3 行目) の左下に固定で置く。縮尺はピッカーと同じ
+  stack: { x: 700, y: 300, scale: 0.62 },
 };
 
 // 窓はブラウザ・エディタ風 (ツールバー・アドレス欄・書類名。線画は自作でロゴは出さない)。無名の窓の案は Masa の確認で外した (2026-12-11)
@@ -68,7 +81,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
 
   // ブラウザ
   const browser = el("div", "desk-win desk-browser", { "data-demo": "browser" });
-  place(browser, LAYOUT.browser);
+  place(browser, edition === "full" ? { ...LAYOUT.browser, h: LAYOUT.browserFullH } : LAYOUT.browser);
   const bbar = el("div", "desk-bar");
   bbar.append(lights(), svg("sidebar"), el("span", "desk-gap"), svg("back"), svg("forward"));
   const addr = el("div", "desk-addr");
@@ -78,7 +91,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
   page.append(el("div", "desk-page-title", { text: t.title }), el("div", "desk-page-sub", { text: t.sub }));   // h1 / p にしない (入口の .entry h1 などのスタイルを受けない)
   const card = el("div", "desk-card");
   const values = {};
-  for (const f of t.fields) {
+  for (const f of fieldsFor(t, edition)) {
     const row = el("div", "desk-field");
     const value = el("div", "desk-field-value", { "data-demo": `browser-${f.key}` });
     values[f.key] = { node: value, str: f.value };
@@ -100,17 +113,26 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
 
   // ClipDex
   const mainHost = el("div", "desk-app desk-main", { "data-demo": "main" });
-  const main = mountMainWindow(mainHost, { lang, theme: "dark" });
+  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition });
   const pickerHost = el("div", "desk-app desk-picker", { "data-demo": "picker" });
   place(pickerHost, LAYOUT.picker);
   pickerHost.style.transform = `scale(${LAYOUT.picker.scale})`;
-  const picker = mountPicker(pickerHost, { lang, theme: "dark" });
+  const picker = mountPicker(pickerHost, { lang, theme: "dark", edition });
   picker.update({ tab: "history", selected: [] });   // 隠れている間も行を置いておく (puppet が組み立て時に行を測る)
+
+  // Paste Stack のパネル (フル版だけ)
+  let stackHost = null, stack = null;
+  if (edition === "full") {
+    stackHost = el("div", "desk-app desk-stack", { "data-demo": "stack" });
+    place(stackHost, LAYOUT.stack);
+    stackHost.style.transform = `scale(${LAYOUT.stack.scale})`;
+    stack = mountStackPanel(stackHost, { lang, theme: "dark" });
+  }
 
   // 押したキー (画面の下中央にキーキャップ)
   const keys = el("div", "desk-keys", { "aria-hidden": "true" });
 
-  desk.append(browser, editor, mainHost, pickerHost, keys);
+  desk.append(browser, editor, mainHost, pickerHost, ...(stackHost ? [stackHost] : []), keys);
   root.append(desk);
 
   // 統合窓の置き場だけを合わせる (puppet の beforeFrame から: 中の的を測る前に窓の位置を t に合わせる)
@@ -160,6 +182,12 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
     pickerHost.style.visibility = view.picker ? "visible" : "hidden";
     if (view.picker) picker.update(view.picker);
 
+    // Paste Stack (App Store 版は部品ごと無い)
+    if (stackHost) {
+      stackHost.style.visibility = view.stack ? "visible" : "hidden";
+      if (view.stack) stack.update(view.stack);
+    }
+
     // キー
     keys.replaceChildren();
     keys.style.visibility = view.keys ? "visible" : "hidden";
@@ -169,7 +197,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
     desk.dataset.scene = view.scene ?? front;
   }
 
-  return { el: desk, parts: { browser, editor, main: mainHost, picker: pickerHost }, update, setMainZoom };
+  return { el: desk, parts: { browser, editor, main: mainHost, picker: pickerHost, stack: stackHost }, update, setMainZoom };
 }
 
 // "⇧⌘V" → ["⇧", "⌘", "V"]。"Enter" のような語はそのまま 1 つ

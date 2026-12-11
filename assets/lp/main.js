@@ -79,7 +79,7 @@ try {
         // 入口の実演 (figure の中に [data-hero] があるページだけ)。傾きが 0 のときだけ puppet を作る
         const figure = entry.querySelector("[data-window]");
         if (figure?.querySelector("[data-hero]")) {
-          hero = createHero(figure, { lang: document.documentElement.lang.startsWith("en") ? "en" : "ja", edition: figure.dataset.edition ?? "mas", reduced });
+          hero = createHero(figure, { lang: document.documentElement.lang.startsWith("en") ? "en" : "ja", edition: document.documentElement.dataset.edition === "full" ? "full" : "mas", reduced });
         }
         rise = createRise(entry, {
           reduced,

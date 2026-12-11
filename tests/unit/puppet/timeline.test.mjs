@@ -244,3 +244,18 @@ test("resolveChapters: at は数か文字列だけ（null・false・数の文字
   assert.equal(q("label").length, 0);
   tl.destroy();
 });
+
+// (LP で追加) つまみの max は step のちょうど整数倍の 10 進で書く。ブラウザは range の値を 10 進で step に丸めるので、
+// duration / n をそのまま書くと n × step が max をわずかに超え、End が最後の 1 刻み手前で止まる (フル版の入口で実測: 33.86 / 34.03)
+test("scrubRange: max は step の整数倍 (10 進で割り切れる) で、duration 以上", async () => {
+  const { scrubRange } = await import("../../../assets/lp/puppet/timeline.js");
+  const micro = (s) => { const [i, f = ""] = s.split("."); return BigInt(i + f.padEnd(6, "0").slice(0, 6)); };
+  for (const d of [34.030002115593675, 33.94995848520853, 22.16, 10, 1 / 3, 0.01]) {
+    const r = scrubRange(d);
+    assert.ok(!/e/.test(r.max + r.step), `指数表記 ${JSON.stringify(r)}`);
+    assert.ok((r.step.split(".")[1] ?? "").length <= 6 && (r.max.split(".")[1] ?? "").length <= 6, JSON.stringify(r));
+    assert.equal(micro(r.max) % micro(r.step), 0n, `d=${d} ${JSON.stringify(r)}`);
+    assert.ok(Number(r.max) >= d && Number(r.max) - d < 1e-3, `d=${d} ${JSON.stringify(r)}`);
+  }
+  assert.deepEqual(scrubRange(10), { step: "0.05", max: "10" });
+});

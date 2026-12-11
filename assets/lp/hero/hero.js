@@ -6,6 +6,7 @@ import { createTimeline } from "../puppet/timeline.js";
 import { DATA } from "../app/data.js";
 import { mountDesktop, SPACE, STAGE_TEXT } from "./desktop.js";
 import { SCRIPT_MAS, stepsFor, viewAtMas, mainZoomAt } from "./script-mas.js";
+import { SCRIPT_FULL, stepsFullFor, viewAtFull, mainZoomAtFull } from "./script-full.js";
 
 export const TIMELINE_HEIGHT = 60;   // 時間軸 (帯 + ラベル、実測 46) + 窓との間 14 (rise.js が窓の大きさから引く。hero.css と同じ値)
 
@@ -14,22 +15,33 @@ const TEXTS = {
   en: { play: "Play", pause: "Pause", replay: "Replay", scrub: "Demo position" },
 };
 const LABEL = {
-  ja: "ClipDex の実演。ブラウザで 2 か所をコピーし、エディタで ⇧⌘V を押してピッカーから選び、⌘V で貼る。続けて検索とレポート。",
-  en: "ClipDex demo: copy two passages in a browser, press ⇧⌘V in an editor, pick one, and paste it with ⌘V. Then search and the report.",
+  mas: {
+    ja: "ClipDex の実演。ブラウザで 2 か所をコピーし、エディタで ⇧⌘V を押してピッカーから選び、⌘V で貼る。続けて検索とレポート。",
+    en: "ClipDex demo: copy two passages in a browser, press ⇧⌘V in an editor, pick one, and paste it with ⌘V. Then search and the report.",
+  },
+  full: {
+    ja: "ClipDex FULL の実演。ピッカーで選んで ↵ を押すだけで貼り付く。3 か所をコピーして ⇧↵ で Paste Stack に積み、⌘V のたびに 1 件ずつ貼る。最後にペースト記録を検索する。",
+    en: "ClipDex FULL demo: pick an item and press Return to paste it. Copy three passages, stack them with Shift-Return, and paste one per ⌘V. Then search the paste records.",
+  },
+};
+const SCRIPTS = {
+  mas: (lang) => ({ steps: stepsFor(lang), chapters: SCRIPT_MAS.chapters, viewAt: viewAtMas, zoomAt: mainZoomAt, first: "copy" }),
+  full: (lang) => ({ steps: stepsFullFor(lang), chapters: SCRIPT_FULL.chapters, viewAt: viewAtFull, zoomAt: mainZoomAtFull, first: "autopaste" }),
 };
 
 export function createHero(figure, { lang = "ja", edition = "mas", reduced = false } = {}) {
   const host = figure.querySelector("[data-hero]");
   if (!host) throw new Error("hero: [data-hero] が無い");
   const data = { lang, text: STAGE_TEXT[lang], now: DATA[lang].now };
-  const script = { steps: stepsFor(lang), chapters: SCRIPT_MAS.chapters, viewAt: viewAtMas, zoomAt: mainZoomAt };
+  const kind = edition === "full" ? "full" : "mas";
+  const script = SCRIPTS[kind](lang);
 
   const stage = document.createElement("div");
   stage.className = "hero-stage";
   stage.setAttribute("role", "img");
-  stage.setAttribute("aria-label", LABEL[lang]);
+  stage.setAttribute("aria-label", LABEL[kind][lang]);
   host.replaceChildren(stage);
-  const desk = mountDesktop(stage, { lang, edition });
+  const desk = mountDesktop(stage, { lang, edition: kind });
 
   // desk は 1280×720 の space のまま描き、stage の幅に合わせて縮める (space の座標は幅に依らない)
   const fit = () => { desk.el.style.transform = `scale(${(stage.clientWidth || SPACE.width) / SPACE.width})`; };
@@ -63,7 +75,7 @@ export function createHero(figure, { lang = "ja", edition = "mas", reduced = fal
       beforeFrame: (t, api) => desk.setMainZoom(script.zoomAt(t, api)),
       onFrame: (state, api) => {
         desk.update(script.viewAt(state, api, data));
-        figure.dataset.scene = state.scene ?? "copy";
+        figure.dataset.scene = state.scene ?? script.first;
       },
       onError: (err) => console.warn("ClipDex LP: 実演の台本を組めない", err),
     });

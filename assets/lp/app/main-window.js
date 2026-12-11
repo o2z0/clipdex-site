@@ -2,6 +2,7 @@
 import { DATA } from "./data.js";
 import { visibleRows, searchSections, filterApps } from "./model.js";
 import { reportHeader, reportBody } from "./report.js";
+import { mountArchive } from "./archive.js";
 
 const ICONS = new URL("./icons/", import.meta.url);
 export const icon = (name) => new URL(`${name}.png`, ICONS).href;
@@ -149,7 +150,8 @@ export function clipCard(row, index, { badge = true, selected = false, hover = f
   return card;
 }
 
-export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
+// edition: "full" はサイドバーにペースト記録 (クリップボード → ペースト記録 → レポート、MainPage.swift:12) とそのページを足す
+export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas" } = {}) {
   const data = DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx", { "data-theme": theme, lang });
@@ -157,14 +159,16 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   const pic = (className, name) => img(className, themed(name, theme));
   root.append(pic("cdx-abs cdx-traffic", "traffic"), pic("cdx-abs cdx-sidebar-toggle", "sidebar-toggle"), pic("cdx-abs cdx-logo", "logo"));
   const nav = (row, iconName, label) => {
-    const item = el("div", "cdx-abs cdx-nav", { "data-row": row, "data-demo": `nav-${row}` });
+    const item = el("div", "cdx-abs cdx-nav", { "data-row": row, "data-demo": `nav-${iconName.replace(/^nav-/, "")}` });
     if (row !== "settings") item.append(el("div", "cdx-nav-fill"));
     item.append(pic("cdx-nav-icon", iconName), el("span", "cdx-nav-label", { text: label }));
     return item;
   };
   const navClipboard = nav("0", "nav-clipboard", ui["Clipboard"]);
-  const navReport = nav("1", "nav-report", ui["Reports"]);
-  root.append(navClipboard, navReport, el("div", "cdx-abs cdx-side-rule"), nav("settings", "nav-settings", ui["Settings"]));
+  const full = edition === "full";
+  const navArchive = full ? nav("1", "nav-archive", ui["Paste Records"]) : null;
+  const navReport = nav(full ? "2" : "1", "nav-report", ui["Reports"]);
+  root.append(navClipboard, ...(navArchive ? [navArchive] : []), navReport, el("div", "cdx-abs cdx-side-rule"), nav("settings", "nav-settings", ui["Settings"]));
 
   const card = el("div", "cdx-abs cdx-card");
   const search = el("div", "cdx-search", { "data-demo": "search" });
@@ -190,6 +194,7 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   cap.append(capItem("Text %lld / %lld", textCount, 10), el("span", "", { text: "\u00b7" }), capItem("Media %lld / %lld", mediaCount, 5));
   const fab = el("div", "cdx-fab", { "data-demo": "fab" });                  // 右下の＋ (ClipPageView.swift:505-523)
   card.append(search, tabs, el("div", "cdx-band-rule"), list, cap, fab, reportHeader(ui, icon), reportBody(data, lang));
+  const archive = full ? mountArchive(card, data, lang) : null;
   const popover = el("div", "cdx-pop", { "data-demo": "filter-popover" });
   root.append(popover);
   root.append(card);
@@ -244,16 +249,19 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   }
 
   function update(view) {
-    for (const [item, page] of [[navClipboard, "clipboard"], [navReport, "report"]]) {
+    const NAV_ICON = { clipboard: ["nav-clipboard", "nav-clipboard-off"], report: ["nav-report-on", "nav-report"], archive: ["nav-archive-on", "nav-archive"] };
+    for (const [item, page] of [[navClipboard, "clipboard"], [navArchive, "archive"], [navReport, "report"]]) {
+      if (!item) continue;
       const on = view.page === page;
       if (on) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
       item.querySelector(".cdx-nav-fill").hidden = !on;
       // アイコンは下地ごと切り出してあるので、選択の有無で差し替える
-      const base = page === "clipboard" ? (on ? "nav-clipboard" : "nav-clipboard-off") : (on ? "nav-report-on" : "nav-report");
+      const base = NAV_ICON[page][on ? 0 : 1];
       item.querySelector(".cdx-nav-icon").src = icon(themed(base, theme));
     }
     root.dataset.page = view.page;
+    if (archive) archive.update(view);
     const tokens = view.tokens ?? [];
     const searching = view.page === "clipboard" && Boolean(view.query || tokens.length);
     root.dataset.searching = String(searching);

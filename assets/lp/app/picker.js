@@ -4,7 +4,7 @@ import { DATA } from "./data.js";
 import { visibleRows } from "./model.js";
 import { el, text, icon, themed, snippetCard, clipCard, formatBytes } from "./main-window.js";
 
-export function mountPicker(parent, { lang = "ja", theme = "dark" } = {}) {
+export function mountPicker(parent, { lang = "ja", theme = "dark", edition = "mas" } = {}) {
   const data = DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx cdx-picker", { "data-theme": theme, lang });
@@ -19,8 +19,14 @@ export function mountPicker(parent, { lang = "ja", theme = "dark" } = {}) {
   const rows = el("div", "cdx-rows");
   list.append(rows);
   const footer = el("div", "cdx-picker-footer");
-  // キーヒント (PickerKeyHintFooter.swift)。380 幅に収まるのは前の 3 つ (⌫ と ←→ は幅で落ちる)
-  for (const [key, label] of [["↵", ui["Copy & Switch Back"]], ["esc", ui["Close"]], ["⌘C", ui["Copy"]]]) {
+  // キーヒント (PickerKeyHintFooter.swift)。幅に収まる分だけ前から (ViewThatFits)。
+  // App Store 版は ↵ が「コピーして元のアプリへ」で、380 幅には前の 3 つ (素材 E の実測)。
+  // フル版は ↵ が「貼り付け」(ReuseActionCopy.swift:7-11) で短いぶん多く入る → 最初の update で幅を見て後ろから落とす
+  const full = edition === "full";
+  const HINTS = full
+    ? [["↵", ui["Paste"]], ["esc", ui["Close"]], ["⌘C", ui["Copy"]], ["⌫", ui["Delete"]], ["←→", ui["Tabs"]]]
+    : [["↵", ui["Copy & Switch Back"]], ["esc", ui["Close"]], ["⌘C", ui["Copy"]]];
+  for (const [key, label] of HINTS) {
     const hint = el("div", "cdx-hint");
     hint.append(el("span", "cdx-keycap", { text: key }), el("span", "cdx-hint-label", { text: label }));
     footer.append(hint);
@@ -29,7 +35,15 @@ export function mountPicker(parent, { lang = "ja", theme = "dark" } = {}) {
   root.append(pic("cdx-picker-close", "picker-close"), tabs, el("div", "cdx-picker-rule"), list, footer, preview, el("div", "cdx-picker-border"));
   parent.append(root);
 
+  let fitted = !full;
+  function fitHints() {
+    if (fitted || !root.isConnected) return;
+    fitted = true;
+    while (footer.children.length > 1 && footer.scrollWidth > footer.clientWidth) footer.lastElementChild.remove();
+  }
+
   function update(view) {
+    fitHints();
     tabs.replaceChildren();
     const chip = (id, label, withIcon) => {
       const c = el("div", "cdx-chip", { "aria-selected": String(view.tab === id) });
