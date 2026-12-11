@@ -5,14 +5,14 @@
 /* 和文: AppKit の system font は和文を .HiraKakuInterface-W4 (medium は W5) で描く。中身は
    ヒラギノ角ゴ W4 / W5 を 12.0037 / 13 = 92.336% に縮めたもの (2026-12-11、CTFontCreateForString で実測:
    送り 12.0037pt @13pt、外接矩形も同じ比)。Chrome の system-ui は W3 を等倍で使うので、自前で同じ形にする。 */
-@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W4"); font-weight: 100 450; size-adjust: 92.336%; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
-@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W5"); font-weight: 451 900; size-adjust: 92.336%; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W4"); font-weight: 100 450; size-adjust: 92.336%; unicode-range: U+25A0-25FF, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W5"); font-weight: 451 900; size-adjust: 92.336%; unicode-range: U+25A0-25FF, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
 
 .cdx {
   position: relative;
   width: 1280px; height: 860px;                 /* 素材 A の窓 (2560×1720 px) */
   border-radius: 15px;                          /* 実測: --profile --x 0/2/6/12 --range 0:40 */
-  overflow: hidden;
+  overflow: visible;                            /* フィルタの一覧は窓の外にはみ出す。窓の中身はカード側で切る */
   background: var(--cdx-window);
   font-family: "CdxJA", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -75,7 +75,8 @@
   color: var(--cdx-text-2);
 }
 .cdx-chip[aria-selected="true"] { color: var(--cdx-text-1); background: var(--cdx-selection); box-shadow: inset 0 0 0 1px var(--cdx-border); }
-.cdx-chip-icon { width: 16px; height: 16px; margin: 0 6px 0 -4px; }         /* clock 11pt + 間 5 (FlatTabBar.swift:84-87)。切り出しの余白を差し引く */
+.cdx-chip-icon { width: 16px; height: 16px; margin: 0 6px 0 -4px; }
+.cdx-chip[aria-selected="false"] .cdx-chip-icon { transform: translateY(-1px); } /* 選んでいないチップの時計は 1pt 上 (素材 B / C の実測) */         /* clock 11pt + 間 5 (FlatTabBar.swift:84-87)。切り出しの余白を差し引く */
 .cdx-tab-divider { width: 1px; height: 18px; margin: 0 6px; background: var(--cdx-hairline); flex: none; } /* ClipdexChip.swift:53-58 */
 .cdx-tab-plus { width: 16px; height: 16px; margin: 0 9px; align-self: flex-start; margin-top: 4px; } /* plus 11pt、左右 10 (FlatTabBar.swift:102-114)。切り出しの左余白 1 を差し引く */
 .cdx-band-rule { position: absolute; left: 0; right: 0; top: 97px; height: 1px; background: var(--cdx-hairline); } /* 窓の y=143 */
@@ -118,5 +119,109 @@
   font-size: 11px; line-height: 18px; text-align: center; color: var(--cdx-text-2); /* Typography.meta + monospacedDigit (QuickPickBadge.swift:35-37) */
   font-variant-numeric: tabular-nums;
 }
-.cdx mark { background: var(--cdx-highlight); color: inherit; font-weight: 600; border-radius: 2px; }
+/* 登録したものの行 (SnippetRow.swift / ClipCardContent.swift) */
+.cdx-snippet-title { position: absolute; left: 0; top: 0; height: 16px; font-size: 11px; line-height: 16px; color: var(--cdx-text-1); white-space: nowrap; }
+.cdx-snippet-text { padding-right: 40px; }                                    /* バッジを避ける 40 (QuickPickBadge.swift:7) */
+.cdx-snippet .cdx-thumb { border-radius: 7px; }
+
+/* 上限の帯 (CapStatusFooter.swift:15-26)。罫線 y=809、帯 810〜852、文字は x=264 から。表は罫線で切る */
+.cdx-cap { display: none; position: absolute; left: 1px; right: 1px; top: 763px; height: 42px;   /* カードの枠 (1pt) は塗りつぶさない */
+  box-sizing: border-box; border-top: 1px solid var(--cdx-hairline);
+  padding-left: 19px; align-items: center; gap: 12px; font-size: 11px; color: var(--cdx-text-3); background: var(--cdx-card); }
+.cdx-cap [data-warn] { color: var(--cdx-warn); }
+.cdx[data-saved="true"] .cdx-cap { display: flex; }
+.cdx[data-saved="true"] .cdx-list { bottom: 43px; }
+/* FAB: 直径 40、表の右下から 18 内側 (x=1214〜1254、y=751〜791) */
+.cdx-fab { display: none; position: absolute; left: 970px; top: 705px; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--cdx-fab); box-shadow: 0 2px 12px rgb(0 0 0 / 0.25); }                     /* .shadow(radius: 6, y: 2)。SwiftUI の radius は CSS の blur の半分 (実測で合わせた) */
+.cdx-fab::before, .cdx-fab::after { content: ""; position: absolute; left: 12px; top: 19px; width: 16px; height: 2px; border-radius: 1px; background: var(--cdx-fab-text); }
+.cdx-fab::after { transform: rotate(90deg); }
+.cdx[data-saved="true"] .cdx-fab { display: block; }
+
+.cdx mark { background: var(--cdx-highlight); color: inherit; font-weight: 700; }   /* .stronglyEmphasized = bold、角丸なし (素材 D の実測) */
 .cdx [hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------- レポート (週次)。寸法は 12-08 の素材 F の実測 (窓の座標から カード 244,46 を引く) */
+.cdx[data-page="report"] .cdx-search,
+.cdx[data-page="report"] .cdx-tabs,
+.cdx[data-page="report"] .cdx-list { display: none; }
+.cdx:not([data-page="report"]) .cdx-report-head,
+.cdx:not([data-page="report"]) .cdx-report { display: none; }
+.cdx[data-page="report"] .cdx-band-rule { top: 53px; }                       /* 実測 y=99 */
+.cdx-report-head { position: absolute; left: 0; right: 0; top: 0; height: 53px; }
+.cdx-report-periods { position: absolute; left: 170px; top: 16px; height: 25px; display: flex; gap: 0; } /* 本文の列の左 (x=414)、y=62〜87、間隔 0 */
+.cdx-report-export { position: absolute; left: 716px; top: 14px; width: 144px; height: 29px; } /* 書き出し 3 つ (素材から切り出し、PDF は Free で無効) */
+
+.cdx-report { position: absolute; left: 170px; top: 54px; width: 688px; bottom: 0; } /* 本文の列 x=414〜1102 (幅 688、中央寄せ) */
+.cdx-report > * { position: absolute; left: 0; right: 0; }
+.cdx-report-title { top: 15px; font-size: 16px; line-height: 20px; font-weight: 500; }
+.cdx-report-range { top: 43px; font-size: 10px; line-height: 13px; color: var(--cdx-text-2); }  /* .caption、見出しの 8 下 */
+.cdx-report-counters { top: 80px; height: 68px; display: flex; gap: 16px; }  /* y=180〜248 */
+.cdx-report-counter { flex: 1; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--cdx-border); padding: 14px; box-sizing: border-box; }
+.cdx-report-counter-label { font-size: 11px; line-height: 13px; color: var(--cdx-text-2); }
+.cdx-report-counter-value { margin-top: 2px; font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; } /* 桁が揃う (1 が細くならない) */
+
+.cdx-report-apps, .cdx-report-heat { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--cdx-border); }
+.cdx-report-apps { top: 172px; height: 178px; }                                /* y=272〜450 */
+.cdx-report-h { position: absolute; left: 16px; top: 16px; font-size: 13px; line-height: 16px; font-weight: 500; }
+.cdx-report-bar-row { position: relative; height: 26px; margin-top: 6px; }
+.cdx-report-bar-row:first-of-type { margin-top: 0; }
+.cdx-report-apps .cdx-report-h + .cdx-report-bar-row { margin-top: 40px; }   /* 1 行目 y=312 */
+.cdx-report-app { position: absolute; left: 16px; width: 104px; top: 0; height: 26px; font-size: 11.5px; line-height: 26px; white-space: nowrap; }
+.cdx-report-track { position: absolute; left: 130px; width: 476px; top: 0; height: 26px; }       /* x=544 */
+.cdx-report-fill {
+  height: 26px; border-radius: 4px; background: rgb(var(--cdx-data) / 0.95);
+  font-size: 11px; line-height: 26px; font-weight: 500; text-align: center; color: var(--cdx-card); /* clipdexOnDataFill */
+}
+.cdx-report-fill[data-rank="rest"] { background: rgb(var(--cdx-data) / 0.60); }
+.cdx-report-count {
+  position: absolute; right: 16px; min-width: 56px; top: 0; height: 26px; text-align: right;
+  font: 11px/26px var(--cdx-mono); color: var(--cdx-text-2);
+}
+
+.cdx-report-heat { top: 374px; height: 255px; background: var(--cdx-card); }   /* y=474〜729 */
+.cdx-report-heat .cdx-report-h { left: 12px; top: 12px; }
+.cdx-heat-grid {
+  position: absolute; left: 12px; top: 36px;                                   /* セルの列は x=451、行は y=510 から */
+  display: grid; grid-template-columns: 20px repeat(24, 20px); grid-auto-rows: 20px; gap: 5px 5px;
+}
+.cdx-heat-day { font-size: 9px; line-height: 20px; color: var(--cdx-text-3); }
+.cdx-heat-cell { display: block; width: 20px; height: 20px; border-radius: 2px; background: rgb(var(--cdx-data) / var(--a)); }
+.cdx-heat-hours { position: absolute; left: 37px; top: 211px; height: 12px; }   /* y=685〜697 */
+.cdx-heat-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 9px; line-height: 12px; color: var(--cdx-text-3); white-space: nowrap; }
+.cdx-heat-legend { position: absolute; left: 12px; top: 231px; height: 12px; display: flex; align-items: center; gap: 6px; font-size: 9px; line-height: 12px; color: var(--cdx-text-3); } /* y=705〜717 */
+.cdx-heat-legend .cdx-heat-cell { width: 12px; height: 12px; }
+.cdx-heat-legend > span:first-child { margin-right: 0.5px; }                     /* 見本の列 x=440.5 (実測) */
+
+/* ---------------------------------------------------------------- 横断検索 (素材 D の実測、窓の座標からカード 244,46 を引く) */
+.cdx[data-searching="true"] .cdx-search { box-shadow: inset 0 0 0 1.5px var(--cdx-focus); }      /* フォーカス枠 1.5 (ClipdexSearchBox.swift:19-21) */
+.cdx[data-searching="true"] .cdx-tabs,
+.cdx[data-searching="true"] .cdx-fab { display: none !important; }
+.cdx[data-searching="true"] .cdx-band-rule { top: 60px; }                                       /* 検索窓の下 +12 (y=106) */
+.cdx[data-searching="true"] .cdx-list { top: 61px; }
+.cdx[data-searching="true"] .cdx-search-text { left: 111.5px; color: var(--cdx-label); }        /* token の右 +8、NSTextField の内側 2 (文字は x=376〜)。色は labelColor */
+.cdx-search-clear { display: none; position: absolute; left: 938px; top: 8px; width: 16px; height: 16px; } /* xmark.circle.fill、中心 (1210,78) */
+.cdx[data-searching="true"] .cdx-search-clear { display: block; }
+.cdx-token-box { position: absolute; left: 34.5px; top: 6px; height: 20px; display: flex; gap: 4px; }
+.cdx-token { position: relative; width: 68.5px; height: 20px; border-radius: 4px; background: var(--cdx-selection); }  /* x=298.5〜367、y=68〜88 */
+.cdx-token-icon { position: absolute; left: 5.5px; top: 2px; width: 12px; height: 16px; }
+.cdx-token-label { position: absolute; left: 22px; top: 0; font-size: 11px; line-height: 20px; color: var(--cdx-text-1); }
+.cdx-token-x { position: absolute; left: 46.5px; top: 2px; width: 16px; height: 16px; }
+.cdx-section-head { height: 28px; font-size: 11px; line-height: 28px; font-weight: 600; color: var(--cdx-section-head); }  /* NSColor.secondaryLabelColor (CrossSearchTable.swift:945-952) */
+
+/* フィルタの一覧 (NSPopover、SearchFilterPopover.swift)。x=1052〜1412、y=96〜410、枠なし・#181818・角丸 20 */
+.cdx-pop {
+  position: absolute; left: 1052px; top: 96px; width: 360px; height: 314px; box-sizing: border-box; padding: 12px;
+  border-radius: 20px; background: var(--cdx-card); display: flex; flex-direction: column; gap: 12px; z-index: 2;
+}
+.cdx-pop-arrow { position: absolute; left: 170px; top: -4px; width: 19px; height: 4px; background: var(--cdx-card); } /* 矢印は同色で見えない。検索窓の下の枠を x=1222〜1241 で切るだけ */
+.cdx-pop-sec { display: flex; flex-direction: column; gap: 6px; }
+.cdx-pop-label { font-size: 11px; line-height: 14px; color: var(--cdx-text-2); }
+.cdx-pop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+.cdx-pop-chip {
+  display: flex; align-items: center; gap: 4px; height: 22px; box-sizing: border-box; padding: 4px 8px; min-width: 0;
+  border-radius: 6px; background: var(--cdx-section); font-size: 11px; line-height: 14px; color: var(--cdx-text-1);
+}
+.cdx-pop-chip[aria-selected="true"] { background: var(--cdx-selection); }
+.cdx-pop-chip img { height: 14px; flex: none; }
+.cdx-pop-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

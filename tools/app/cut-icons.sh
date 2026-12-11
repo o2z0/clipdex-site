@@ -10,8 +10,9 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$dest"
 srgb() { local f="$tmp/$(echo "$1" | tr / _)"; [ -f "$f" ] || sips --matchTo "/System/Library/ColorSync/Profiles/sRGB Profile.icc" "$src/$1" --out "$f" >/dev/null; echo "$f"; }
 # 名前 下地 素材 x y w h (pt)
-cut() { local name="$1" file="$3" x="$4" y="$5" w="$6" h="$7"; local s; s="$(srgb "$file")"
-  sips -c $((h*2)) $((w*2)) --cropOffset $((y*2)) $((x*2)) "$s" --out "$dest/$name.png" >/dev/null; }
+px() { awk -v v="$1" 'BEGIN { printf "%d", v * 2 + 0.5 }'; }   # pt (小数可) → 2x の px (四捨五入)
+cut() { local name="$1" file="$3"; local s; s="$(srgb "$file")"
+  sips -c "$(px "$7")" "$(px "$6")" --cropOffset "$(px "$5")" "$(px "$4")" "$s" --out "$dest/$name.png" >/dev/null; }
 # 窓の地 (#1F1F1F)
 cut traffic        window   ja/A-history-dark.png 12 12 72 22
 cut sidebar-toggle window   ja/A-history-dark.png 90 8 30 30
@@ -34,6 +35,51 @@ cut thumb-logo         clip ja/A-history-dark.png 276 320 64 64
 cut thumb-chart        clip ja/A-history-dark.png 276 440 64 64
 cut thumb-note         clip ja/A-history-dark.png 276 560 64 64
 cut link               tile ja/A-history-dark.png 296 820 24 24
+# 素材 F: レポートのページのナビ (選択が入れ替わる) と書き出しボタン 3 つ (macOS 標準のボタン、PDF は Free で無効)
+cut nav-clipboard-off window ja/F-report-dark.png 20 110 24 30
+cut nav-report-on     selected ja/F-report-dark.png 20 148 24 30
+cut report-export     card   ja/F-report-dark.png 960 60 144 29
+# 素材 B: 登録した写真 (サムネは枠と角丸ごと)
+cut asset-202600220022 clip ja/B-all-dark.png 276 200 64 64
+cut asset-home-0220    clip ja/B-all-dark.png 276 320 64 64
+cut asset-car-002      clip ja/B-all-dark.png 276 440 64 64
+# 素材 B: 選んでいないチップの時計 (カードの地)
+cut clock-off          card   ja/B-all-dark.png 272 110 16 16
+# 素材 C (ライト): 窓まわりのアイコンはライトの地ごと切り直す (名前の末尾 -light、main-window.js の CHROME)
+cut traffic-light        window   ja/C-teikei-light.png 12 12 72 22
+cut sidebar-toggle-light window   ja/C-teikei-light.png 90 8 30 30
+cut logo-light           window   ja/C-teikei-light.png 16 48 160 30
+cut nav-clipboard-light  selected ja/C-teikei-light.png 20 110 24 30
+cut nav-report-light     window   ja/C-teikei-light.png 20 148 24 30
+cut nav-settings-light   window   ja/C-teikei-light.png 20 816 24 30
+cut search-light         card     ja/C-teikei-light.png 272 70 16 16
+cut filter-light         card     ja/C-teikei-light.png 1226 70 16 16
+cut plus-light           card     ja/C-teikei-light.png 662 110 16 16
+cut clock-off-light      card     ja/C-teikei-light.png 272 110 16 16
+# 素材 D: 横断検索。検索窓の token (地 = 白α0.08 の箱)・消去ボタン・token があるときの明るいフィルタ (カードの地)
+D=ja/D-search-popover-dark.png
+cut traffic-inactive   window $D 12 12 72 22
+cut tok-cal            token  $D 304 70 12 16
+cut tok-x              token  $D 345 70 16 16
+cut clear              card   $D 1202 70 16 16
+cut filter-on          card   $D 1224 70 16 16
+cut app-com.tinyspeck.slackmacgap clip $D 276 168 14 14
+# フィルタの一覧のチップ (地 #282828、選択中の「今日」は白α0.08)。列は x=1064 / 1178.67 / 1293.33、行のピッチ 28、
+# アイコンはチップの左 8・上 4 から。幅 = 文字の始まり − 4 − 左 8 (記号ごとに違う: … 14 / folder・tray 17 / calendar 15)
+cut chip-app-com.figma.Desktop       chip $D 1072 132 14 14
+cut chip-app-com.apple.Safari        chip $D 1072 160 14 14
+cut chip-app-com.microsoft.VSCode    chip $D 1072 188 14 14
+cut chip-app-com.apple.finder        chip $D 1186.67 132 14 14
+cut chip-app-com.tinyspeck.slackmacgap chip $D 1186.67 160 14 14
+cut chip-app-notion.id               chip $D 1186.67 188 14 14
+cut chip-app-com.apple.dt.Xcode      chip $D 1301.33 132 14 14
+cut chip-app-com.apple.Notes         chip $D 1301.33 160 14 14
+cut chip-app-com.apple.mail          chip $D 1301.33 188 14 14
+cut chip-more          chip   $D 1072 216 14 14
+cut chip-folder        chip   $D 1072 270 17 14
+cut chip-tray          chip   $D 1072 298 17 14
+cut chip-cal-on        chipon $D 1072 352 15 14
+cut chip-cal           chip   $D 1072 380 15 14
 
 python3 "$(dirname "$0")/strip-png.py" "$dest"/*.png
 ls "$dest" | wc -l

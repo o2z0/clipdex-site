@@ -268,46 +268,277 @@ export const DATA = {
     ],
     "daily": [
       {
-        "daysAgo": 0,
+        "date": "2026-12-08",
         "copy": 42,
         "paste": 35,
-        "peak": 10
+        "hourlyCopy": {
+          "10": 6,
+          "11": 5,
+          "12": 4,
+          "13": 3,
+          "14": 2,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 14,
+            "copyChars": 735
+          },
+          "com.apple.Safari": {
+            "copyCount": 10,
+            "copyChars": 551
+          },
+          "com.google.Chrome": {
+            "copyCount": 8,
+            "copyChars": 441
+          },
+          "com.apple.Notes": {
+            "copyCount": 7,
+            "copyChars": 367
+          }
+        }
       },
       {
-        "daysAgo": 1,
+        "date": "2026-12-07",
         "copy": 58,
         "paste": 51,
-        "peak": 11
+        "hourlyCopy": {
+          "10": 7,
+          "11": 8,
+          "12": 7,
+          "13": 5,
+          "14": 4,
+          "15": 2,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 19,
+            "copyChars": 1071
+          },
+          "com.apple.Safari": {
+            "copyCount": 14,
+            "copyChars": 803
+          },
+          "com.google.Chrome": {
+            "copyCount": 11,
+            "copyChars": 642
+          },
+          "com.apple.Notes": {
+            "copyCount": 9,
+            "copyChars": 535
+          }
+        }
       },
       {
-        "daysAgo": 2,
+        "date": "2026-12-06",
         "copy": 31,
         "paste": 27,
-        "peak": 14
+        "hourlyCopy": {
+          "10": 1,
+          "11": 2,
+          "12": 3,
+          "13": 3,
+          "14": 4,
+          "15": 3,
+          "16": 3,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 10,
+            "copyChars": 567
+          },
+          "com.apple.Safari": {
+            "copyCount": 7,
+            "copyChars": 425
+          },
+          "com.google.Chrome": {
+            "copyCount": 6,
+            "copyChars": 340
+          },
+          "com.apple.Notes": {
+            "copyCount": 5,
+            "copyChars": 283
+          }
+        }
       },
       {
-        "daysAgo": 3,
+        "date": "2026-12-05",
         "copy": 67,
         "paste": 59,
-        "peak": 15
+        "hourlyCopy": {
+          "10": 1,
+          "11": 3,
+          "12": 5,
+          "13": 6,
+          "14": 8,
+          "15": 10,
+          "16": 8,
+          "17": 6,
+          "18": 5,
+          "19": 3,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 22,
+            "copyChars": 1239
+          },
+          "com.apple.Safari": {
+            "copyCount": 16,
+            "copyChars": 929
+          },
+          "com.google.Chrome": {
+            "copyCount": 13,
+            "copyChars": 743
+          },
+          "com.apple.Notes": {
+            "copyCount": 11,
+            "copyChars": 619
+          }
+        }
       },
       {
-        "daysAgo": 4,
+        "date": "2026-12-04",
         "copy": 49,
         "paste": 44,
-        "peak": 16
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 6,
+          "16": 7,
+          "17": 6,
+          "18": 4,
+          "19": 3,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 16,
+            "copyChars": 924
+          },
+          "com.apple.Safari": {
+            "copyCount": 12,
+            "copyChars": 693
+          },
+          "com.google.Chrome": {
+            "copyCount": 9,
+            "copyChars": 554
+          },
+          "com.apple.Notes": {
+            "copyCount": 8,
+            "copyChars": 462
+          }
+        }
       },
       {
-        "daysAgo": 5,
+        "date": "2026-12-03",
         "copy": 22,
         "paste": 18,
-        "peak": 21
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 2,
+          "21": 3,
+          "22": 2,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 7,
+            "copyChars": 378
+          },
+          "com.apple.Safari": {
+            "copyCount": 5,
+            "copyChars": 283
+          },
+          "com.google.Chrome": {
+            "copyCount": 4,
+            "copyChars": 226
+          },
+          "com.apple.Notes": {
+            "copyCount": 3,
+            "copyChars": 189
+          }
+        }
       },
       {
-        "daysAgo": 6,
+        "date": "2026-12-02",
         "copy": 38,
         "paste": 33,
-        "peak": 22
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 3,
+          "21": 4,
+          "22": 5,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 12,
+            "copyChars": 693
+          },
+          "com.apple.Safari": {
+            "copyCount": 9,
+            "copyChars": 519
+          },
+          "com.google.Chrome": {
+            "copyCount": 7,
+            "copyChars": 415
+          },
+          "com.apple.Notes": {
+            "copyCount": 6,
+            "copyChars": 346
+          }
+        }
       }
     ],
     "pastes": [
@@ -455,7 +686,32 @@ export const DATA = {
       "Just now": "たった今",
       "%lld min ago": "%lld 分前",
       "%lld hr ago": "%lld 時間前",
-      "Yesterday": "昨日"
+      "Yesterday": "昨日",
+      "Today": "今日",
+      "Weekly": "週次",
+      "Last 4 Weeks": "直近 4 週間",
+      "This Month": "今月",
+      "This Year": "今年",
+      "Weekly Report": "週次レポート",
+      "(Last 7 Days)": "(直近 7 日)",
+      "Copies": "コピー",
+      "Characters": "文字数",
+      "Current Period Copies by App": "今期間のコピー・アプリ別",
+      "Hourly Heatmap (Copy)": "時間帯ヒートマップ (コピー)",
+      "Low": "少",
+      "High": "多",
+      "Text %lld / %lld": "テキスト %1$lld / %2$lld",
+      "Media %lld / %lld": "素材 %1$lld / %2$lld",
+      "Clipboard History (%lld)": "クリップボード履歴 (%lld)",
+      "Saved Items (%lld)": "登録したもの (%lld)",
+      "Apps": "アプリ",
+      "Groups": "グループ",
+      "Date": "日付",
+      "Ungrouped": "未分類",
+      "Show More": "もっと見る",
+      "This Week": "今週",
+      "Last Week": "先週",
+      "Last 30 Days": "過去30日"
     }
   },
   "en": {
@@ -726,46 +982,277 @@ export const DATA = {
     ],
     "daily": [
       {
-        "daysAgo": 0,
+        "date": "2026-12-08",
         "copy": 42,
         "paste": 35,
-        "peak": 10
+        "hourlyCopy": {
+          "10": 6,
+          "11": 5,
+          "12": 4,
+          "13": 3,
+          "14": 2,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 14,
+            "copyChars": 735
+          },
+          "com.apple.Safari": {
+            "copyCount": 10,
+            "copyChars": 551
+          },
+          "com.google.Chrome": {
+            "copyCount": 8,
+            "copyChars": 441
+          },
+          "com.apple.Notes": {
+            "copyCount": 7,
+            "copyChars": 367
+          }
+        }
       },
       {
-        "daysAgo": 1,
+        "date": "2026-12-07",
         "copy": 58,
         "paste": 51,
-        "peak": 11
+        "hourlyCopy": {
+          "10": 7,
+          "11": 8,
+          "12": 7,
+          "13": 5,
+          "14": 4,
+          "15": 2,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 19,
+            "copyChars": 1071
+          },
+          "com.apple.Safari": {
+            "copyCount": 14,
+            "copyChars": 803
+          },
+          "com.google.Chrome": {
+            "copyCount": 11,
+            "copyChars": 642
+          },
+          "com.apple.Notes": {
+            "copyCount": 9,
+            "copyChars": 535
+          }
+        }
       },
       {
-        "daysAgo": 2,
+        "date": "2026-12-06",
         "copy": 31,
         "paste": 27,
-        "peak": 14
+        "hourlyCopy": {
+          "10": 1,
+          "11": 2,
+          "12": 3,
+          "13": 3,
+          "14": 4,
+          "15": 3,
+          "16": 3,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 10,
+            "copyChars": 567
+          },
+          "com.apple.Safari": {
+            "copyCount": 7,
+            "copyChars": 425
+          },
+          "com.google.Chrome": {
+            "copyCount": 6,
+            "copyChars": 340
+          },
+          "com.apple.Notes": {
+            "copyCount": 5,
+            "copyChars": 283
+          }
+        }
       },
       {
-        "daysAgo": 3,
+        "date": "2026-12-05",
         "copy": 67,
         "paste": 59,
-        "peak": 15
+        "hourlyCopy": {
+          "10": 1,
+          "11": 3,
+          "12": 5,
+          "13": 6,
+          "14": 8,
+          "15": 10,
+          "16": 8,
+          "17": 6,
+          "18": 5,
+          "19": 3,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 22,
+            "copyChars": 1239
+          },
+          "com.apple.Safari": {
+            "copyCount": 16,
+            "copyChars": 929
+          },
+          "com.google.Chrome": {
+            "copyCount": 13,
+            "copyChars": 743
+          },
+          "com.apple.Notes": {
+            "copyCount": 11,
+            "copyChars": 619
+          }
+        }
       },
       {
-        "daysAgo": 4,
+        "date": "2026-12-04",
         "copy": 49,
         "paste": 44,
-        "peak": 16
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 6,
+          "16": 7,
+          "17": 6,
+          "18": 4,
+          "19": 3,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 16,
+            "copyChars": 924
+          },
+          "com.apple.Safari": {
+            "copyCount": 12,
+            "copyChars": 693
+          },
+          "com.google.Chrome": {
+            "copyCount": 9,
+            "copyChars": 554
+          },
+          "com.apple.Notes": {
+            "copyCount": 8,
+            "copyChars": 462
+          }
+        }
       },
       {
-        "daysAgo": 5,
+        "date": "2026-12-03",
         "copy": 22,
         "paste": 18,
-        "peak": 21
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 2,
+          "21": 3,
+          "22": 2,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 7,
+            "copyChars": 378
+          },
+          "com.apple.Safari": {
+            "copyCount": 5,
+            "copyChars": 283
+          },
+          "com.google.Chrome": {
+            "copyCount": 4,
+            "copyChars": 226
+          },
+          "com.apple.Notes": {
+            "copyCount": 3,
+            "copyChars": 189
+          }
+        }
       },
       {
-        "daysAgo": 6,
+        "date": "2026-12-02",
         "copy": 38,
         "paste": 33,
-        "peak": 22
+        "hourlyCopy": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 3,
+          "21": 4,
+          "22": 5,
+          "09": 1
+        },
+        "apps": {
+          "com.apple.dt.Xcode": {
+            "copyCount": 12,
+            "copyChars": 693
+          },
+          "com.apple.Safari": {
+            "copyCount": 9,
+            "copyChars": 519
+          },
+          "com.google.Chrome": {
+            "copyCount": 7,
+            "copyChars": 415
+          },
+          "com.apple.Notes": {
+            "copyCount": 6,
+            "copyChars": 346
+          }
+        }
       }
     ],
     "pastes": [
@@ -915,7 +1402,32 @@ export const DATA = {
       "%lld min ago#one": "1 min ago",
       "%lld hr ago": "%lld hr ago",
       "%lld hr ago#one": "1 hr ago",
-      "Yesterday": "Yesterday"
+      "Yesterday": "Yesterday",
+      "Today": "Today",
+      "Weekly": "Weekly",
+      "Last 4 Weeks": "Last 4 Weeks",
+      "This Month": "This Month",
+      "This Year": "This Year",
+      "Weekly Report": "Weekly Report",
+      "(Last 7 Days)": "(Last 7 Days)",
+      "Copies": "Copies",
+      "Characters": "Characters",
+      "Current Period Copies by App": "Current Period Copies by App",
+      "Hourly Heatmap (Copy)": "Hourly Heatmap (Copy)",
+      "Low": "Low",
+      "High": "High",
+      "Text %lld / %lld": "Text %lld / %lld",
+      "Media %lld / %lld": "Media %lld / %lld",
+      "Clipboard History (%lld)": "Clipboard History (%lld)",
+      "Saved Items (%lld)": "Saved Items (%lld)",
+      "Apps": "Apps",
+      "Groups": "Groups",
+      "Date": "Date",
+      "Ungrouped": "Ungrouped",
+      "Show More": "Show More",
+      "This Week": "This Week",
+      "Last Week": "Last Week",
+      "Last 30 Days": "Last 30 Days"
     }
   }
 };

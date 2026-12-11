@@ -16,6 +16,12 @@
   --cdx-code: rgb(0 0 0 / 0.35);                 /* :224 clipdexCodeBlock */
   --cdx-highlight: rgb(255 255 255 / 0.15);      /* :232 clipdexSearchHighlight */
   --cdx-warn: rgb(255 166 0 / 0.85);             /* :294 clipdexWarn */
+  --cdx-focus: rgb(255 255 255 / 0.34);          /* 検索窓のフォーカス枠 (素材 D の実測) */
+  --cdx-section-head: rgb(255 255 255 / 0.55);   /* NSColor.secondaryLabelColor (dark) */
+  --cdx-section: #282828;                        /* clipdexSectionCard (フィルタの一覧のチップ、素材 D の実測 40) */
+  --cdx-fab: #f0f0f0;                            /* :265-272 ButtonPrimaryFill / ButtonPrimaryText */
+  --cdx-fab-text: #1c1c1c;
+  --cdx-data: 255 255 255;                       /* clipdexDataFill (基調に追随、2026-08-08 にモノクロ化)。α は使う側で */
   color-scheme: dark;
 }
 .cdx[data-theme="light"] {
@@ -34,5 +40,11 @@
   --cdx-code: rgb(0 0 0 / 0.045);
   --cdx-highlight: rgb(0 0 0 / 0.15);
   --cdx-warn: rgb(217 140 0);
+  --cdx-focus: rgb(0 0 0 / 0.34);               /* ライトは素材なし (D はダークだけ)。近似 */
+  --cdx-section-head: rgb(0 0 0 / 0.5);
+  --cdx-section: rgb(0 0 0 / 0.05);
+  --cdx-fab: #1c1c1c;
+  --cdx-fab-text: rgb(255 255 255 / 0.92);
+  --cdx-data: 0 0 0;
   color-scheme: light;
 }

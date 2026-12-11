@@ -9,7 +9,8 @@
 //
 // 素材 (12-08 の実機キャプチャ ~/Downloads/_ScreenShot/Clipdex/1.3/) にあって content.json に無いものは
 // このファイルの表に書く。どれも「素材の表示を写したもの」で、出どころを各表に書いてある。
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +31,12 @@ const ago = (sec) => new Date(nowMs - sec * 1000).toISOString();
 const UI_KEYS = [
   "Clipboard", "Reports", "Settings", "Search", "History", "All",
   "Just now", "%lld min ago", "%lld hr ago", "Yesterday",
+  // レポート
+  "Today", "Weekly", "Last 4 Weeks", "This Month", "This Year", "Weekly Report", "(Last 7 Days)",
+  "Copies", "Characters", "Current Period Copies by App", "Hourly Heatmap (Copy)", "Low", "High",
+  // 登録したもの・横断検索・フィルタの一覧
+  "Text %lld / %lld", "Media %lld / %lld", "Clipboard History (%lld)", "Saved Items (%lld)",
+  "Apps", "Groups", "Date", "Ungrouped", "Show More", "This Week", "Last Week", "Last 30 Days",
 ];
 
 // アプリの表示名 (システムが返す名前なので xcstrings には無い)。素材 D のアプリの token から写す。
@@ -106,16 +113,32 @@ function build(content, catalog, lang) {
     ...SNIPPET_ASSETS.map((a, i) => ({ kind: "image", group: null, title: a.title, image: a, at: ago(60 * (i + 1)) })),
     ...content.snippets.map((s, i) => ({ kind: "text", group: gid[s.group], title: s.title, body: s.body, at: ago(i * 3600 + 600) })),
   ];
+  // 集計 = ClipDex の tools/demo/seed.py の seed_daily と同じ式で展開する (レポートの数がそのまま素材 F になる)
   const daily = [];
   const seed = content.daily_seed;
+  const offsetMs = 9 * 3600 * 1000; // NOW の時差 (+09:00) の暦で日付を切る
   for (let i = 0; i < seed.days; i++) {
-    daily.push({ daysAgo: i, copy: seed.copy_per_day[i], paste: seed.paste_per_day[i], peak: seed.peak_hours[i] });
+    const date = new Date(nowMs - i * 86400000 + offsetMs).toISOString().slice(0, 10);
+    const copy = seed.copy_per_day[i], paste = seed.paste_per_day[i], peak = seed.peak_hours[i];
+    const chars = paste * 63;
+    const hourlyCopy = {};
+    for (let h = 9; h < 23; h++) {
+      const w = Math.max(1, 6 - Math.abs(h - peak));
+      hourlyCopy[String(h).padStart(2, "0")] = Math.max(1, Math.floor((copy * w) / 40));
+    }
+    const app = (div) => ({ copyCount: Math.floor(copy / div), copyChars: Math.floor(chars / div) });
+    daily.push({
+      date, copy, paste, hourlyCopy,
+      apps: { "com.apple.dt.Xcode": app(3), "com.apple.Safari": app(4), "com.google.Chrome": app(5), "com.apple.Notes": app(6) },
+    });
   }
   const pastes = content.pastes.map((p, i) => ({ app: p.bundle, type: p.type, text: p.text, at: ago(i * 2820 + Math.floor(i / 6) * 86400) }));
   return { now: NOW, clips, groups, snippets, daily, pastes, apps: APP_NAMES[lang], ui: uiStrings(catalog, lang) };
 }
 
-const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
+// 入力は ClipDex の HEAD から読む。working tree の Localizable.xcstrings には Xcode のビルドが出す差分が
+// 乗っていることが多い (いつもの、Masa が restore で片付ける) ので、それを拾わない。
+const read = (p) => JSON.parse(execFileSync("git", ["-C", root, "show", `HEAD:${p}`], { encoding: "utf8", maxBuffer: 64 << 20 }));
 const catalog = read("ClipDex/Localizable.xcstrings");
 const data = {
   ja: build(read("tools/demo/content.json"), catalog, "ja"),

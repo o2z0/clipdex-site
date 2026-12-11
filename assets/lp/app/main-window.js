@@ -1,14 +1,18 @@
 // ClipDex の統合窓。mount で骨組みを作り、update(view) で中身を描き直す。時計は持たない。
 import { DATA } from "./data.js";
-import { visibleRows } from "./model.js";
+import { visibleRows, searchSections, filterApps } from "./model.js";
+import { reportHeader, reportBody } from "./report.js";
 
 const ICONS = new URL("./icons/", import.meta.url);
 const icon = (name) => new URL(`${name}.png`, ICONS).href;
+// 窓まわりのアイコンは地ごと切り出してあるので、ライトでは -light の版に差し替える (tools/app/cut-icons.sh)
+const CHROME = /^(traffic|sidebar-toggle|logo|nav-|search|filter|plus|clock)/;
+const themed = (name, theme) => (theme === "light" && CHROME.test(name) ? `${name}-light` : name);
 
 // 和文の連なり。Chrome はヒラギノのかなにカーニングをかけるが、AppKit の .HiraKakuInterface はかけない
 // (すべて @13pt: Chrome 35.05 / CoreText 36.01、font-kerning: none で 36.00。2026-12-11 実測)。
 // 英字 (SF) のカーニングは残したいので、和文の連なりだけを span.cdx-ja に分ける。
-const JA = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]+/g;
+const JA = /[\u25A0-\u25FF\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]+/g;          // ◯ (U+25EF) などの図形も和文の書体で描く
 export function text(str) {
   const frag = document.createDocumentFragment();
   let at = 0;
@@ -95,12 +99,51 @@ function clipBody(row) {
   return body;
 }
 
-function clipCard(row, index) {
+// ByteCountFormatter (.file = 1000 進、KB / MB / GB) の見え方 (SnippetRow.swift:180-188)
+export function formatBytes(bytes) {
+  if (bytes < 1e6) return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+  if (bytes < 1e9) return `${+(bytes / 1e6).toFixed(1)} MB`;
+  return `${+(bytes / 1e9).toFixed(2)} GB`;
+}
+
+// xcstrings の書式 (%lld / %1$lld) を順に埋める
+export function format(str, ...args) {
+  let i = 0;
+  return str.replace(/%(?:(\d+)\$)?lld/g, (_, n) => String(args[n ? Number(n) - 1 : i++]));
+}
+
+// 登録したものの行 (SnippetRow.swift)。ヘッダーは題だけ (アイコンと時刻は無い)、本文の右は番号バッジ分 40 空ける
+function snippetCard(row, index, { badge = true } = {}) {
+  const card = el("div", "cdx-clip cdx-snippet", { "data-demo": `row-${index}` });
+  const head = el("div", "cdx-clip-head");
+  head.append(el("span", "cdx-snippet-title", { text: row.title }));
+  const body = el("div", "cdx-clip-body");
+  if (row.image) {
+    const a = row.image;
+    const square = el("div", "cdx-square");
+    square.append(img("cdx-thumb", a.thumb.replace(/\.png$/, "")));
+    const col = el("div");
+    col.append(
+      el("div", "cdx-square-title", { text: a.title }),
+      el("div", "cdx-square-sub", { text: `${a.w} \u00d7 ${a.h}` }),
+      el("div", "cdx-square-detail", { text: `${formatBytes(a.bytes)} \u00b7 ${a.type}` }),
+    );
+    square.append(col);
+    body.append(square);
+  } else {
+    body.append(withHits(el("div", `cdx-clip-text${badge ? " cdx-snippet-text" : ""}`), row.sub, row.hitField === "sub" ? row.hit : []));
+  }
+  card.append(head, body);
+  if (badge && index < 9) card.append(el("div", "cdx-badge", { text: String(index + 1) }));
+  return card;
+}
+
+function clipCard(row, index, { badge = true } = {}) {
   const card = el("div", "cdx-clip", { "data-demo": `row-${index}` });
   const head = el("div", "cdx-clip-head");
   head.append(img("cdx-clip-app", `app-${row.app}`), el("span", "cdx-clip-name", { text: row.appName }), el("span", "cdx-clip-time", { text: row.meta }));
   card.append(head, clipBody(row));
-  if (index < 9) card.append(el("div", "cdx-badge", { text: String(index + 1) }));
+  if (badge && index < 9) card.append(el("div", "cdx-badge", { text: String(index + 1) }));
   return card;
 }
 
@@ -109,11 +152,12 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   const ui = data.ui;
   const root = el("div", "cdx", { "data-theme": theme, lang });
 
-  root.append(img("cdx-abs cdx-traffic", "traffic"), img("cdx-abs cdx-sidebar-toggle", "sidebar-toggle"), img("cdx-abs cdx-logo", "logo"));
+  const pic = (className, name) => img(className, themed(name, theme));
+  root.append(pic("cdx-abs cdx-traffic", "traffic"), pic("cdx-abs cdx-sidebar-toggle", "sidebar-toggle"), pic("cdx-abs cdx-logo", "logo"));
   const nav = (row, iconName, label) => {
     const item = el("div", "cdx-abs cdx-nav", { "data-row": row, "data-demo": `nav-${row}` });
     if (row !== "settings") item.append(el("div", "cdx-nav-fill"));
-    item.append(img("cdx-nav-icon", iconName), el("span", "cdx-nav-label", { text: label }));
+    item.append(pic("cdx-nav-icon", iconName), el("span", "cdx-nav-label", { text: label }));
     return item;
   };
   const navClipboard = nav("0", "nav-clipboard", ui["Clipboard"]);
@@ -123,39 +167,117 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   const card = el("div", "cdx-abs cdx-card");
   const search = el("div", "cdx-search", { "data-demo": "search" });
   const searchText = el("div", "cdx-search-text", { "data-placeholder": ui["Search"] });
-  search.append(img("cdx-search-icon", "search"), searchText, img("cdx-search-filter", "filter"));
+  const tokenBox = el("div", "cdx-token-box");
+  const filterIcon = pic("cdx-search-filter", "filter");
+  search.append(pic("cdx-search-icon", "search"), tokenBox, searchText, pic("cdx-search-clear", "clear"), filterIcon);
   const tabs = el("div", "cdx-tabs");
   const list = el("div", "cdx-list");
   const rows = el("div", "cdx-rows");
   list.append(rows);
-  card.append(search, tabs, el("div", "cdx-band-rule"), list);
+  // 上限の帯 (CapStatusFooter.swift)。履歴タブ以外で出る。件数はタブに関係なく全体、Free の上限 テキスト 10 / 素材 5
+  const cap = el("div", "cdx-cap");
+  const textCount = data.snippets.filter((x) => !x.image).length;
+  const mediaCount = data.snippets.length - textCount;
+  const capItem = (key, n, limit) => {
+    const c = el("span", "", { text: format(ui[key], n, limit) });
+    if (limit - n <= 2) c.dataset.warn = "";                                 // 残り 2 件以下は警告色 (CapStatusLine.swift:123-127)
+    return c;
+  };
+  cap.append(capItem("Text %lld / %lld", textCount, 10), el("span", "", { text: "\u00b7" }), capItem("Media %lld / %lld", mediaCount, 5));
+  const fab = el("div", "cdx-fab", { "data-demo": "fab" });                  // 右下の＋ (ClipPageView.swift:505-523)
+  card.append(search, tabs, el("div", "cdx-band-rule"), list, cap, fab, reportHeader(ui, icon), reportBody(data, lang));
+  const popover = el("div", "cdx-pop", { "data-demo": "filter-popover" });
+  root.append(popover);
   root.append(card);
   parent.append(root);
+
+  // 検索窓の token (TokenSearchField.swift:66-102)。日付の「今日」だけ使う
+  function tokenChip(t) {
+    const chip = el("div", "cdx-token", { "data-demo": `token-${t.axis}` });
+    const label = t.axis === "date" ? ui["Today"] : t.axis === "app" ? data.apps[t.value] : data.groups.find((g) => g.id === t.value)?.name;
+    chip.append(pic("cdx-token-icon", "tok-cal"), el("span", "cdx-token-label", { text: label }), pic("cdx-token-x", "tok-x"));
+    return chip;
+  }
+
+  // フィルタの一覧 (SearchFilterPopover.swift)。アプリ・グループ・日付の 3 節、3 列
+  function filterSections(view) {
+    const on = (axis, value) => (view.tokens ?? []).some((t) => t.axis === axis && t.value === value);
+    const chip = (iconName, width, label, selected, demo) => {
+      const c = el("div", "cdx-pop-chip", { "aria-selected": String(selected), "data-demo": demo });
+      const i = pic("", iconName);
+      i.style.width = `${width}px`;
+      c.append(i, el("span", "", { text: label }));
+      return c;
+    };
+    const section = (title, chips) => {
+      const sec = el("div", "cdx-pop-sec");
+      const grid = el("div", "cdx-pop-grid");
+      grid.append(...chips);
+      sec.append(el("div", "cdx-pop-label", { text: title }), grid);
+      return sec;
+    };
+    const fa = filterApps(data);
+    const apps = fa.apps.map((a) => chip(`chip-app-${a.bundle}`, 14, a.name, on("app", a.bundle), `filter-app-${a.bundle}`));
+    if (fa.more) apps.push(chip("chip-more", 14, ui["Show More"], false, "filter-more"));
+    const groups = data.groups.map((g) => chip("chip-folder", 17, g.name, on("group", g.id), `filter-group-${g.id}`));
+    groups.push(chip("chip-tray", 17, ui["Ungrouped"], on("group", null), "filter-group-none"));
+    const dates = [["today", "Today"], ["yesterday", "Yesterday"], ["thisWeek", "This Week"], ["lastWeek", "Last Week"], ["last30", "Last 30 Days"]]
+      .map(([value, key]) => chip(on("date", value) ? "chip-cal-on" : "chip-cal", 15, ui[key], on("date", value), `filter-date-${value}`));
+    return [el("div", "cdx-pop-arrow"), section(ui["Apps"], apps), section(ui["Groups"], groups), section(ui["Date"], dates)];
+  }
 
   function renderTabs(view) {
     tabs.replaceChildren();
     const chip = (id, label, withIcon) => {
       const c = el("div", "cdx-chip", { "aria-selected": String(view.tab === id), "data-demo": `tab-${id}` });
-      if (withIcon) c.append(img("cdx-chip-icon", "clock"));
-      c.append(text(label));
+      if (withIcon) c.append(pic("cdx-chip-icon", view.tab === id ? "clock" : "clock-off"));
+      c.append(el("span", "", { text: label }));                            // flex の中で空白が消えないように包む (report.js も同じ)
       return c;
     };
     tabs.append(chip("history", ui["History"], true), el("div", "cdx-tab-divider"), chip("all", ui["All"]));
     for (const g of data.groups) tabs.append(chip(g.id, g.name));
-    tabs.append(img("cdx-tab-plus", "plus"));
+    tabs.append(pic("cdx-tab-plus", "plus"));
   }
 
   function update(view) {
     for (const [item, page] of [[navClipboard, "clipboard"], [navReport, "report"]]) {
-      if (view.page === page) item.setAttribute("aria-current", "page");
+      const on = view.page === page;
+      if (on) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
-      item.querySelector(".cdx-nav-fill").hidden = view.page !== page;
+      item.querySelector(".cdx-nav-fill").hidden = !on;
+      // アイコンは下地ごと切り出してあるので、選択の有無で差し替える
+      const base = page === "clipboard" ? (on ? "nav-clipboard" : "nav-clipboard-off") : (on ? "nav-report-on" : "nav-report");
+      item.querySelector(".cdx-nav-icon").src = icon(themed(base, theme));
     }
+    root.dataset.page = view.page;
+    const tokens = view.tokens ?? [];
+    const searching = view.page === "clipboard" && Boolean(view.query || tokens.length);
+    root.dataset.searching = String(searching);
     searchText.replaceChildren(text(view.query ?? ""));
+    tokenBox.replaceChildren(...tokens.map((t) => tokenChip(t)));
+    filterIcon.src = icon(themed(tokens.length ? "filter-on" : "filter", theme));
+    filterIcon.style.right = tokens.length ? "12px" : "";                     // filter-on は 2pt 左から切り出してある
+    // フィルタの一覧が開いている間は窓が key でなくなり、信号は灰色になる (素材 D)
+    root.querySelector(".cdx-traffic").src = icon(themed(view.popover ? "traffic-inactive" : "traffic", theme));
     renderTabs(view);
-    const list = visibleRows(data, view);
-    // 見えている行だけ描く (リストの高さ 707 − 上 20 を 120 で割って切り上げ = 6)
-    rows.replaceChildren(...list.slice(0, 6).map((row, i) => clipCard(row, i)));
+    if (searching) {
+      // 横断検索: タブに関係なく 履歴 と 登録したもの の 2 節 (CrossSearchTable.swift)。番号バッジは無い
+      const s = searchSections(data, view);
+      const out = [];
+      for (const [key, list, card] of [["Clipboard History (%lld)", s.history, clipCard], ["Saved Items (%lld)", s.saved, snippetCard]]) {
+        if (!list.length) continue;
+        out.push(el("div", "cdx-section-head", { text: format(ui[key], list.length) }));
+        list.forEach((row, i) => out.push(card(row, i, { badge: false })));
+      }
+      rows.replaceChildren(...out);
+    } else {
+      const list = visibleRows(data, view);
+      // 見えている行だけ描く (リストの高さ 707 − 上 20 を 120 で割って切り上げ = 6)
+      rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i) : clipCard(row, i))));
+    }
+    popover.hidden = !view.popover;
+    if (view.popover) popover.replaceChildren(...filterSections(view));
+    root.dataset.saved = String(view.page === "clipboard" && view.tab !== "history");
     root.dataset.scene = `${view.page}:${view.tab}`;
   }
 
