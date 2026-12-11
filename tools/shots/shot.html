@@ -13,13 +13,13 @@
   /* スクショだけ: システムの SF Mono を読む (render.mjs が /__sysfont/ で配る。公開の LP には載せない) */
   @font-face { font-family: "CdxMono"; src: url("/__sysfont/SFNSMono.ttf"); font-weight: 100 900; }
   html, body { margin: 0; padding: 0; background: transparent; }
-  body[data-mode="bare"] .stage { position: absolute; inset: 0; }
+  body[data-mode="bare"] .shot-stage { position: absolute; inset: 0; }
 
   /* 構成画像 (compose.js)。書体は PostScript 名を local() で別名に結ぶ。無ければ render.mjs が止める */
   @font-face { font-family: "CapJA"; src: local("ToppanBunkyuMidashiGothicStdN-ExtraBold"); }
   @font-face { font-family: "CapEN"; src: local("Avenir-Medium"); }
   @font-face { font-family: "CapLabel"; src: local("Avenir-Black"); }
-  body[data-mode="compose"] .stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; overflow: hidden; }
+  body[data-mode="compose"] .shot-stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; overflow: hidden; }
   .cmp-text { position: absolute; white-space: nowrap; color: #fff; line-height: 1; -webkit-font-smoothing: antialiased; font-kerning: normal; }
   .cmp-strut { display: inline-block; width: 0; height: 0; }
   .cmp-label { font: 21px "CapLabel"; }
@@ -46,7 +46,7 @@
 </style>
 </head>
 <body>
-<div class="stage" id="stage"></div>
+<div class="shot-stage" id="stage"></div>
 <script type="module">
 import { SHOTS } from "./shots.js";
 import { mountMainWindow } from "../../assets/lp/app/main-window.js";
@@ -81,6 +81,19 @@ function deskView(lang) {
 const params = new URLSearchParams(location.search);
 const id = params.get("shot");
 const mode = params.get("mode") ?? "bare";
+// ?lp=1: LP のページの CSS も読む (部品がページの CSS に引きずられないかの検査。tools/shots/lp-leak.sh)
+if (params.has("lp")) {
+  for (const href of ["../../assets/lp/tokens.css", "../../assets/lp/lp.css"]) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.prepend(link);
+  }
+  const style = document.createElement("style");
+  style.textContent = "html body { background: transparent; }";   // 地はページの色でなく透明のまま (窓の外を比べられるように)
+  document.head.append(style);
+  await new Promise((r) => setTimeout(r, 200));
+}
 document.body.dataset.mode = mode;
 try {
   const shot = SHOTS[id];

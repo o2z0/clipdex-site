@@ -22,6 +22,7 @@ const mode = arg("mode", "bare");
 const lang = arg("lang");
 const only = arg("only")?.split(",");
 const outDir = arg("out");
+const lp = process.argv.includes("--lp");   // LP のページの CSS も読んで撮る (部品への漏れの検査)
 if (!outDir) { console.error("--out <dir> が要る"); process.exit(2); }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
@@ -57,7 +58,7 @@ try {
     const [w, h] = shot.size;
     await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: false });
     await page.send("Emulation.setDefaultBackgroundColorOverride", mode === "bare" ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {});
-    await page.send("Page.navigate", { url: `${base}/tools/shots/shot.html?shot=${encodeURIComponent(id)}&mode=${mode}` });
+    await page.send("Page.navigate", { url: `${base}/tools/shots/shot.html?shot=${encodeURIComponent(id)}&mode=${mode}${lp ? "&lp=1" : ""}` });
     let ready = null;
     for (let i = 0; i < 200 && !ready; i++) {
       await sleep(50);

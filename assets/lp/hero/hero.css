@@ -17,6 +17,7 @@
 .desk .cdx-ja { font-kerning: none; }
 
 .desk-win, .desk-app { position: absolute; }
+:where(.desk) img { max-width: none; }                  /* lp.css の img { max-width: 100% } を受けない */
 .desk-win {
   display: flex; flex-direction: column;
   border-radius: 14px;

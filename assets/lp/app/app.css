@@ -8,6 +8,13 @@
 @font-face { font-family: "CdxJA"; src: local("HiraginoSans-W4"); font-weight: 100 450; size-adjust: 92.336%; unicode-range: U+25A0-25FF, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
 @font-face { font-family: "CdxJA"; src: local("HiraginoSans-W5"); font-weight: 451 900; size-adjust: 92.336%; unicode-range: U+25A0-25FF, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
 
+/* 部品はページの CSS に依らない: LP の lp.css の全体指定 (* の border-box・img の max-width・section の余白) を打ち消す。
+   :where() で詳細度 0 にして、下の各部品の指定 (box-sizing: border-box など) が必ず勝つようにする。
+   読み込みは lp.css の後 (同じ詳細度なら後勝ち) */
+:where(.cdx, .cdx *, .cdx *::before, .cdx *::after) { box-sizing: content-box; }
+:where(.cdx) img { max-width: none; display: inline; }
+:where(.cdx) section { padding: 0; border: 0; }
+
 .cdx {
   position: relative;
   width: 1280px; height: 860px;                 /* 素材 A の窓 (2560×1720 px) */
@@ -15,6 +22,9 @@
   overflow: visible;                            /* フィルタの一覧は窓の外にはみ出す。窓の中身はカード側で切る */
   background: var(--cdx-window);
   font-family: "CdxJA", system-ui, -apple-system, sans-serif;
+  /* 受け継がれる文字の指定はブラウザの既定に戻す (LP の body は line-height 1.85・line-break strict・中央寄せの中に置く) */
+  font-size: 16px; font-weight: 400; font-style: normal; line-height: normal; line-break: auto;
+  letter-spacing: normal; word-spacing: normal; text-align: left; text-transform: none; white-space: normal;
   -webkit-font-smoothing: antialiased;
   font-kerning: normal;
   color: var(--cdx-text-1);

@@ -48,7 +48,7 @@ export function reportBody(data, lang) {
     counters.append(c);
   }
 
-  const apps = el("section", "cdx-report-apps");
+  const apps = el("div", "cdx-report-apps");
   apps.append(el("div", "cdx-report-h", ui["Current Period Copies by App"]));
   f.byApp.forEach((a, i) => {
     const row = el("div", "cdx-report-bar-row");
@@ -61,7 +61,7 @@ export function reportBody(data, lang) {
     apps.append(row);
   });
 
-  const heat = el("section", "cdx-report-heat");
+  const heat = el("div", "cdx-report-heat");
   heat.append(el("div", "cdx-report-h", ui["Hourly Heatmap (Copy)"]));
   const grid = el("div", "cdx-heat-grid");
   f.heat.forEach((hours, d) => {
