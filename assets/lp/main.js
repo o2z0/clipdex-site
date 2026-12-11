@@ -4,18 +4,20 @@ import { createFullNudge } from "./nudge.js";
 import { createStage } from "./stage.js";
 import { createWall } from "./wall.js";
 import { CARDS } from "./wall-cards.js";
+import { createHero, TIMELINE_HEIGHT } from "./hero/hero.js";
 
 document.documentElement.classList.add("js");
 
 let wall = null;
 let rise = null;
+let hero = null;
 let stageHandle = null;
 let nudgeHandle = null;
 
 // どこか 1 つでも初期化に失敗したら、作ったものを外して JS なしの組み方 (検証済み) に戻す。
 // html.js のまま残すと、舞台の場面が全部 opacity 0 の空の舞台になる
 function fallBackToStatic(error) {
-  try { wall?.destroy(); rise?.destroy(); stageHandle?.destroy(); nudgeHandle?.destroy(); } catch {}
+  try { wall?.destroy(); rise?.destroy(); hero?.destroy(); stageHandle?.destroy(); nudgeHandle?.destroy(); } catch {}
   document.documentElement.classList.remove("js");
   console.warn("ClipDex LP: 動きの初期化に失敗したので静的な表示にしました", error);
 }
@@ -70,9 +72,20 @@ try {
     try {
       wall?.destroy();
       rise?.destroy();
+      hero?.destroy();
+      hero = null;
       if (entry && wallEl) {
         if (!noWall) wall = createWall(wallEl, { cards: CARDS[wallEl.dataset.wallLang] ?? CARDS.ja, reduced });
-        rise = createRise(entry, { reduced });
+        // 入口の実演 (figure の中に [data-hero] があるページだけ)。傾きが 0 のときだけ puppet を作る
+        const figure = entry.querySelector("[data-window]");
+        if (figure?.querySelector("[data-hero]")) {
+          hero = createHero(figure, { lang: document.documentElement.lang.startsWith("en") ? "en" : "ja", edition: figure.dataset.edition ?? "mas", reduced });
+        }
+        rise = createRise(entry, {
+          reduced,
+          below: hero ? TIMELINE_HEIGHT : 0,
+          onProgress: hero ? (_, { tilted }) => hero.setRisen(!tilted) : null,
+        });
       }
       syncVideos(reduced);
     } catch (error) {

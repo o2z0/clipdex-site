@@ -6,6 +6,8 @@
 <title>ClipDex shots</title>
 <link rel="stylesheet" href="../../assets/lp/app/tokens.css">
 <link rel="stylesheet" href="../../assets/lp/app/app.css">
+<link rel="stylesheet" href="../../assets/lp/puppet/puppet-cursor.css">
+<link rel="stylesheet" href="../../assets/lp/puppet/puppet-timeline.css">
 <link rel="stylesheet" href="../../assets/lp/hero/hero.css">
 <style>
   /* スクショだけ: システムの SF Mono を読む (render.mjs が /__sysfont/ で配る。公開の LP には載せない) */
@@ -51,7 +53,14 @@ import { mountMainWindow } from "../../assets/lp/app/main-window.js";
 import { mountPicker } from "../../assets/lp/app/picker.js";
 import { compose } from "./compose.js";
 import { mountDesktop, STAGE_TEXT } from "../../assets/lp/hero/desktop.js";
+import { createHero } from "../../assets/lp/hero/hero.js";
 import { DATA } from "../../assets/lp/app/data.js";
+
+function el(tag, attrs = {}) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
 
 // 偽デスクトップの見本の 1 場面: ブラウザで 2 か所コピーしたあと、エディタで ⇧⌘V を押してピッカーが出た瞬間
 function deskView(lang) {
@@ -78,7 +87,14 @@ try {
   if (!shot) throw new Error(`場面が無い: ${id}`);
   document.documentElement.lang = shot.lang;
   const stage = document.getElementById("stage");
-  if (shot.part === "desk") {
+  if (shot.part === "hero") {
+    // 入口と同じ組み方で、reduced の場面 (still) に止める。figure の代わりに 1280×720 の箱
+    const figure = el("figure", { style: "position:absolute;inset:0;margin:0;width:1280px;height:720px;overflow:hidden" });
+    figure.append(el("div", { "data-hero": "" }));
+    stage.append(figure);
+    createHero(figure, { lang: shot.lang, edition: shot.edition, reduced: true });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  } else if (shot.part === "desk") {
     mountDesktop(stage, { lang: shot.lang, edition: shot.edition }).update(deskView(shot.lang));
   } else if (shot.part === "main") {
     const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });

@@ -120,7 +120,8 @@ async function fit(base, path) {
           return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom,
             width: rect.width, height: rect.height, header,
             progress: Number(document.querySelector('[data-rise]').dataset.riseProgress),
-            border: style.borderTopColor, shadow: style.boxShadow };
+            border: style.borderTopColor, shadow: style.boxShadow,
+            rail: document.querySelector('[data-hero-timeline]')?.getBoundingClientRect().bottom ?? null };
         })()`),
         errors: errorsOf(page),
       };
@@ -132,6 +133,7 @@ async function fit(base, path) {
         s.width > width * 0.94 + tolerance || s.height > height - s.header - 32 + tolerance) {
       failures.push(`${width}x${height} 窓=${JSON.stringify(s)}`);
     }
+    if (s.rail !== null && (s.rail > height + tolerance || s.rail < s.bottom)) failures.push(`${width}x${height} 時間軸が窓の下に収まらない bottom=${s.rail}`);
     if (result.errors) failures.push(`${width}x${height} ${result.errors}`);
   }
   return failures.join("; ");
@@ -153,6 +155,7 @@ async function reduced(base, path) {
         videos: [...document.querySelectorAll('video')].map(v => ({ paused: v.paused, time: v.currentTime })),
         headings: [...document.querySelectorAll('section h1, section h2')].map(h => ({ text: h.textContent.trim().slice(0, 30), height: h.getBoundingClientRect().height, opacity: getComputedStyle(h).opacity })),
         count: window.__rafCount(),
+        hero: windowEl?.querySelector('[data-hero]') ? { scene: windowEl.dataset.scene ?? null, rail: document.querySelector('[data-hero-timeline]')?.classList.contains('is-shown') ?? false } : null,
       };
     })()`);
     const failures = [];
@@ -160,6 +163,7 @@ async function reduced(base, path) {
     if (after.tilt !== 0 || after.transform !== "none") failures.push(`窓が静止しない tilt=${after.tilt} transform=${after.transform}`);
     if (after.videos.some((v) => !v.paused || v.time !== 0)) failures.push(`video=${JSON.stringify(after.videos)}`);
     if (after.count !== before.count) failures.push(`rAF=${after.count - before.count}/3s`);
+    if (after.hero && (after.hero.scene !== "still" || !after.hero.rail)) failures.push(`実演が止めた場面でない ${JSON.stringify(after.hero)}`);
     if (after.headings.some((h) => h.height <= 0 || h.opacity !== "1")) failures.push(`見出し=${JSON.stringify(after.headings.filter((h) => h.height <= 0 || h.opacity !== "1"))}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
@@ -178,7 +182,7 @@ async function idle(base, path) {
 
     await page.scrollTo(0);
     await sleep(100);
-    await page.ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__probeHidden || false }); window.__probeHidden = true; document.dispatchEvent(new Event('visibilitychange'));`);
+    await page.ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__probeHidden || false }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__probeHidden ? 'hidden' : 'visible' }); window.__probeHidden = true; document.dispatchEvent(new Event('visibilitychange'));`);
     const hidden = await page.ev("window.__rafCount()");
     await sleep(1000);
     const hiddenAfter = await page.ev("window.__rafCount()");
@@ -613,6 +617,80 @@ async function traceEvents(page, stream) {
   return JSON.parse(data).traceEvents ?? [];
 }
 
+// 入口の実演 ([data-hero] のあるページだけ)。傾いている間は puppet を作らないので、先に入口を起き上がりきるまでスクロールしてから測る
+async function riseToEnd(page) {
+  const end = await page.ev(`(() => {
+    const entry = document.querySelector('[data-rise]');
+    return entry.getBoundingClientRect().top + scrollY + entry.offsetHeight - innerHeight;
+  })()`);
+  await page.scrollTo(end, { io: false });
+  await page.run(`await until(() => document.querySelector('[data-hero-timeline]')?.classList.contains('is-shown') &&
+    !document.querySelector('.puppet-timeline__toggle')?.disabled, 3000, '時間軸'); return true;`);
+}
+
+async function pressKey(page, name) {
+  const keys = {
+    Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+    Home: { key: "Home", code: "Home", windowsVirtualKeyCode: 36 },
+    End: { key: "End", code: "End", windowsVirtualKeyCode: 35 },
+    ArrowLeft: { key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37 },
+  };
+  const key = keys[name];
+  const down = await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+  const up = await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+  if (down.error || up.error) throw new Error(`key ${name}: ${down.error?.message ?? up.error?.message}`);
+}
+
+const HERO_STATE = `(() => {
+  const fig = document.querySelector('[data-window]');
+  const scrub = document.querySelector('.puppet-timeline__scrub');
+  const cursor = fig.querySelector('.hero-stage > :last-child');
+  return { scene: fig.dataset.scene ?? null, time: Number(scrub?.value), max: Number(scrub?.max),
+    cursor: cursor ? getComputedStyle(cursor).transform : null,
+    focus: document.activeElement?.className ?? '',
+    bands: document.querySelectorAll('.puppet-timeline__band').length,
+    stack: !!fig.querySelector('[data-demo="stack"]'),
+    toggle: document.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') };
+})()`;
+
+async function hero(base, path) {
+  if (!STORE_PAGES.has(path)) return "";
+  const failures = [];
+  await visit(base, path, {}, async (page) => {
+    await riseToEnd(page);
+    const booted = await page.ev(HERO_STATE);
+    if (booted.bands !== 5 || !(booted.max > 5) || !booted.scene || booted.stack) failures.push(`boot ${JSON.stringify(booted)}`);
+    await sleep(600);
+    const later = await page.ev(HERO_STATE);
+    if (!(later.time > booted.time)) failures.push(`再生が進まない ${booted.time} → ${later.time}`);
+
+    // 章のラベル: 押すとその場面
+    for (const [index, scene] of [[2, "paste"], [3, "search"], [0, "copy"]]) {
+      await page.ev(`document.querySelectorAll('.puppet-timeline__label')[${index}].click()`);
+      const state = await page.ev(HERO_STATE);
+      if (state.scene !== scene) failures.push(`章 ${index + 1} → ${state.scene} expected=${scene}`);
+    }
+
+    // キーボード: 最後のラベルから Tab でつまみへ、End / Home / ← で場面とカーソルが動く
+    await page.ev(`document.querySelector('.puppet-timeline__toggle').click()`);   // 止める
+    await page.ev(`[...document.querySelectorAll('.puppet-timeline__label')].at(-1).focus()`);
+    await pressKey(page, "Tab");
+    const focused = await page.ev(HERO_STATE);
+    if (!focused.focus.includes("puppet-timeline__scrub")) failures.push(`Tab でつまみに来ない focus=${focused.focus}`);
+    await pressKey(page, "End");
+    const end = await page.ev(HERO_STATE);
+    if (end.scene !== "report" || Math.abs(end.time - end.max) > 1e-6) failures.push(`End → ${JSON.stringify(end)}`);
+    await pressKey(page, "ArrowLeft");
+    const left = await page.ev(HERO_STATE);
+    if (!(left.time < end.time)) failures.push(`← で戻らない ${end.time} → ${left.time}`);
+    await pressKey(page, "Home");
+    const home = await page.ev(HERO_STATE);
+    if (home.time !== 0 || home.cursor === end.cursor) failures.push(`Home → ${JSON.stringify(home)}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+  });
+  return failures.join("; ");
+}
+
 async function measureFrames(base, path, withoutWall) {
   let traceStream = null;
   const url = new URL(path, base);
@@ -682,7 +760,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, "store-facts": storeFacts, nudge, frames };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "store-facts": storeFacts, nudge, frames };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

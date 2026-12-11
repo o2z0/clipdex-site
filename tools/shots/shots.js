@@ -34,6 +34,9 @@ export const SHOTS = {
 // (ブラウザで 2 か所コピー → エディタで ⇧⌘V → ピッカーが出た瞬間)
 SHOTS.desk = { mode: "bare", lang: "ja", size: [1280, 720], part: "desk", edition: "mas" };
 SHOTS["desk-en"] = { ...SHOTS.desk, lang: "en" };
+// JS なしのときの入口の静止画 (assets/hero-poster*.jpg の元)。実演を reduced の場面 (still) で止めた絵
+SHOTS["hero-mas"] = { mode: "bare", lang: "ja", size: [1280, 720], part: "hero", edition: "mas" };
+SHOTS["hero-mas-en"] = { ...SHOTS["hero-mas"], lang: "en" };
 
 // 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
 const EN_CAPTURE = { C: "C-templates-light.png" };

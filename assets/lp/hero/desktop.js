@@ -43,7 +43,7 @@ export const LAYOUT = {
   browser: { x: 40, y: 44, w: 600, h: 400 },
   editor: { x: 676, y: 44, w: 564, h: 330 },
   mainSide: { x: 588, y: 262, scale: 0.5 },
-  mainFront: { x: 128, y: 40, scale: 0.8 },
+  mainFront: { x: 141, y: 24, scale: 0.78 },   // 998×671 を中央に (下端 695)
   picker: { x: 812, y: 104, scale: 0.62 },
 };
 
@@ -75,7 +75,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
   addr.append(svg("lock"), el("span", "", { text: t.url }));
   bbar.append(addr, svg("share"), svg("plus"), svg("tabs"));
   const page = el("div", "desk-page");
-  page.append(el("h1", "desk-page-title", { text: t.title }), el("p", "desk-page-sub", { text: t.sub }));
+  page.append(el("div", "desk-page-title", { text: t.title }), el("div", "desk-page-sub", { text: t.sub }));   // h1 / p にしない (入口の .entry h1 などのスタイルを受けない)
   const card = el("div", "desk-card");
   const values = {};
   for (const f of t.fields) {
@@ -105,12 +105,22 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
   place(pickerHost, LAYOUT.picker);
   pickerHost.style.transform = `scale(${LAYOUT.picker.scale})`;
   const picker = mountPicker(pickerHost, { lang, theme: "dark" });
+  picker.update({ tab: "history", selected: [] });   // 隠れている間も行を置いておく (puppet が組み立て時に行を測る)
 
   // 押したキー (画面の下中央にキーキャップ)
   const keys = el("div", "desk-keys", { "aria-hidden": "true" });
 
   desk.append(browser, editor, mainHost, pickerHost, keys);
   root.append(desk);
+
+  // 統合窓の置き場だけを合わせる (puppet の beforeFrame から: 中の的を測る前に窓の位置を t に合わせる)
+  function setMainZoom(zoom) {
+    const z = clamp01(zoom);
+    const a = LAYOUT.mainSide, b = LAYOUT.mainFront;
+    mainHost.style.left = `${lerp(a.x, b.x, z)}px`;
+    mainHost.style.top = `${lerp(a.y, b.y, z)}px`;
+    mainHost.style.transform = `scale(${lerp(a.scale, b.scale, z)})`;
+  }
 
   function update(view) {
     const front = view.front ?? "browser";
@@ -138,15 +148,11 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
     const ed = view.editor ?? { text: t.draft, caret: true };
     body.replaceChildren(text(ed.text));
     const caret = el("span", "desk-caret", { "data-demo": "caret" });
-    caret.hidden = !ed.caret;
+    caret.style.visibility = ed.caret ? "visible" : "hidden";   // 場所は取ったまま (puppet の行き先)
     body.append(caret);
 
     // 統合窓: zoom で脇 → 正面を補う
-    const z = clamp01(view.mainZoom ?? (front === "main" ? 1 : 0));
-    const a = LAYOUT.mainSide, b = LAYOUT.mainFront;
-    mainHost.style.left = `${lerp(a.x, b.x, z)}px`;
-    mainHost.style.top = `${lerp(a.y, b.y, z)}px`;
-    mainHost.style.transform = `scale(${lerp(a.scale, b.scale, z)})`;
+    setMainZoom(view.mainZoom ?? (front === "main" ? 1 : 0));
     mainHost.style.visibility = view.main ? "visible" : "hidden";
     if (view.main) main.update(view.main);
 
@@ -163,7 +169,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
     desk.dataset.scene = view.scene ?? front;
   }
 
-  return { el: desk, parts: { browser, editor, main: mainHost, picker: pickerHost }, update };
+  return { el: desk, parts: { browser, editor, main: mainHost, picker: pickerHost }, update, setMainZoom };
 }
 
 // "⇧⌘V" → ["⇧", "⌘", "V"]。"Enter" のような語はそのまま 1 つ

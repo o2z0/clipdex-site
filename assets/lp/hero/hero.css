@@ -8,6 +8,10 @@
   font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
   color: #ececec;
   -webkit-font-smoothing: antialiased;
+  isolation: isolate;                                   /* 部品の z-index を desk の中に閉じる (カーソルを上に) */
+  text-align: left;                                     /* 入口の .entry__content の中央寄せを受けない */
+  line-height: normal; letter-spacing: normal;
+  transform-origin: 0 0;
 }
 .desk[data-edition="full"] { --desk-bg: #100e0c; }    /* フル版は温かい黒 */
 .desk .cdx-ja { font-kerning: none; }
@@ -63,7 +67,6 @@
 /* エディタ */
 .desk-editor-body { flex: 1; padding: 14px 18px; font-size: 14px; line-height: 21px; white-space: pre-wrap; }
 .desk-caret { display: inline-block; width: 1.5px; height: 17px; margin-left: 1px; vertical-align: -3px; background: #ececec; }
-.desk-caret[hidden] { display: none; }
 
 /* 押したキー: 下中央にキーキャップ */
 .desk-keys {
@@ -79,3 +82,19 @@
   font-size: 24px; font-weight: 500; color: #f2f2f2;
 }
 .desk-picker { z-index: 20; }
+
+/* ---- 入口の figure.window に組んだとき (hero.js) ---- */
+.window [data-hero], .hero-stage { position: absolute; inset: 0; }
+.hero-stage { overflow: hidden; }
+.hero-stage .desk { position: absolute; left: 0; top: 0; }
+/* 時間軸: 窓の直下。高さ (間を含む) は hero.js の TIMELINE_HEIGHT と同じ 60px */
+.hero-timeline {
+  position: absolute; left: 0; top: 0; z-index: 2;              /* 位置と幅は rise.js が窓に合わせて書く */
+  box-sizing: border-box; height: 60px; padding-top: 14px;
+  color: var(--text, #ececec);
+  opacity: 0; visibility: hidden;
+  transition: opacity .25s ease, visibility 0s linear .25s;
+}
+.hero-timeline.is-shown { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+.hero-timeline .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
+@media (prefers-reduced-motion: reduce) { .hero-timeline { transition: none; } }

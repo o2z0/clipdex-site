@@ -8,15 +8,19 @@ export function riseState(progress) {
   };
 }
 
-export function fitScale(size, area) {
-  return Math.min(area.width * 0.94 / size.width, (area.height - 32) / size.height);
+// reserve = 上下に空ける高さの合計 (既定 32 = 上下 16)。入口の実演の時間軸があるときは、その高さを足して渡す
+export function fitScale(size, area, reserve = 32) {
+  return Math.min(area.width * 0.94 / size.width, (area.height - reserve) / size.height);
 }
 
-export function createRise(section, { reduced = false } = {}) {
+// below = 窓の直下に置く時間軸の高さ (間を含む)。窓と時間軸の塊を縦の中央に置き、時間軸は起き上がった窓の幅と下端に合わせる。
+// onProgress(progress, { tilted }) は進みが変わるたびに (入口の実演が「傾きが 0 か」を知るため)
+export function createRise(section, { reduced = false, below = 0, onProgress = null } = {}) {
   const windowEl = section.querySelector("[data-window]");
   const wallEl = section.querySelector("[data-wall]");
   const sticky = section.querySelector(".entry__sticky");
   const introEl = section.querySelector(".entry__intro");
+  const railEl = below > 0 ? section.querySelector("[data-hero-timeline]") : null;
   let frame = null;
   let destroyed = false;
   let geo = null;
@@ -29,8 +33,10 @@ export function createRise(section, { reduced = false } = {}) {
     const size = { width: windowEl.offsetWidth, height: windowEl.offsetHeight };
     geo = {
       travel: Math.max(1, section.offsetHeight - sticky.offsetHeight - (parseFloat(getComputedStyle(sticky).top) || 0)),
-      fit: fitScale(size, area),
-      targetShift: area.height / 2 - (windowEl.offsetTop + size.height / 2),
+      fit: fitScale(size, area, 32 + below),
+      targetShift: area.height / 2 - below / 2 - (windowEl.offsetTop + size.height / 2),
+      size,
+      left: windowEl.offsetLeft,
       narrow: innerWidth <= 767,
     };
     lastProgress = -1;
@@ -52,6 +58,18 @@ export function createRise(section, { reduced = false } = {}) {
     if (introEl) introEl.style.opacity = reduced ? 1 : Math.max(0, 1 - progress * 2);
     wallEl.style.opacity = 1 - state.wallFade;
     windowEl.classList.toggle("is-risen", progress === 1);
+    if (railEl) {
+      // 時間軸は起き上がった窓の幅で、窓の下端の直下 (傾いている間は隠す)。reduced は流れのまま窓の下
+      const shown = reduced || progress === 1;
+      railEl.classList.toggle("is-shown", shown);
+      // 時間軸は窓と同じ親の中の絶対配置 (流れに場所を取らない)。窓の中心から幅と下端を出す
+      const shift = reduced ? 0 : geo.targetShift * eased;
+      const width = geo.size.width * scale;
+      const bottom = windowEl.offsetTop + geo.size.height / 2 + shift + geo.size.height * scale / 2;
+      railEl.style.width = `${width}px`;
+      railEl.style.transform = `translate(${geo.left + (geo.size.width - width) / 2}px, ${bottom}px)`;
+    }
+    onProgress?.(progress, { tilted: !(reduced || geo.narrow) && progress < 1 });
     section.dataset.riseProgress = String(Math.round(progress * 1000) / 1000);
   };
   const schedule = () => {
