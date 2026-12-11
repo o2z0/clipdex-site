@@ -113,8 +113,8 @@ export function format(str, ...args) {
 }
 
 // 登録したものの行 (SnippetRow.swift)。ヘッダーは題だけ (アイコンと時刻は無い)、本文の右は番号バッジ分 40 空ける
-function snippetCard(row, index, { badge = true } = {}) {
-  const card = el("div", "cdx-clip cdx-snippet", { "data-demo": `row-${index}` });
+function snippetCard(row, index, { badge = true, selected = false } = {}) {
+  const card = el("div", "cdx-clip cdx-snippet", { "data-demo": `row-${index}`, "aria-selected": String(selected) });
   const head = el("div", "cdx-clip-head");
   head.append(el("span", "cdx-snippet-title", { text: row.title }));
   const body = el("div", "cdx-clip-body");
@@ -138,8 +138,8 @@ function snippetCard(row, index, { badge = true } = {}) {
   return card;
 }
 
-function clipCard(row, index, { badge = true } = {}) {
-  const card = el("div", "cdx-clip", { "data-demo": `row-${index}` });
+function clipCard(row, index, { badge = true, selected = false } = {}) {
+  const card = el("div", "cdx-clip", { "data-demo": `row-${index}`, "aria-selected": String(selected) });
   const head = el("div", "cdx-clip-head");
   head.append(img("cdx-clip-app", `app-${row.app}`), el("span", "cdx-clip-name", { text: row.appName }), el("span", "cdx-clip-time", { text: row.meta }));
   card.append(head, clipBody(row));
@@ -169,7 +169,9 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
   const searchText = el("div", "cdx-search-text", { "data-placeholder": ui["Search"] });
   const tokenBox = el("div", "cdx-token-box");
   const filterIcon = pic("cdx-search-filter", "filter");
-  search.append(pic("cdx-search-icon", "search"), tokenBox, searchText, pic("cdx-search-clear", "clear"), filterIcon);
+  const searchLine = el("div", "cdx-search-line");                         // token と入力の文字を左から並べる (TokenSearchField の HStack)
+  searchLine.append(tokenBox, searchText);
+  search.append(pic("cdx-search-icon", "search"), searchLine, pic("cdx-search-clear", "clear"), filterIcon);
   const tabs = el("div", "cdx-tabs");
   const list = el("div", "cdx-list");
   const rows = el("div", "cdx-rows");
@@ -254,6 +256,7 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
     const searching = view.page === "clipboard" && Boolean(view.query || tokens.length);
     root.dataset.searching = String(searching);
     searchText.replaceChildren(text(view.query ?? ""));
+    if (view.caret) searchText.append(el("span", "cdx-caret"));
     tokenBox.replaceChildren(...tokens.map((t) => tokenChip(t)));
     filterIcon.src = icon(themed(tokens.length ? "filter-on" : "filter", theme));
     filterIcon.style.right = tokens.length ? "12px" : "";                     // filter-on は 2pt 左から切り出してある
@@ -267,13 +270,15 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark" } = {}) {
       for (const [key, list, card] of [["Clipboard History (%lld)", s.history, clipCard], ["Saved Items (%lld)", s.saved, snippetCard]]) {
         if (!list.length) continue;
         out.push(el("div", "cdx-section-head", { text: format(ui[key], list.length) }));
-        list.forEach((row, i) => out.push(card(row, i, { badge: false })));
+        const base = key.startsWith("Clipboard") ? 0 : s.history.length;   // 選択は 2 節を通した行の番号
+        list.forEach((row, i) => out.push(card(row, i, { badge: false, selected: (view.selected ?? []).includes(base + i) })));
       }
       rows.replaceChildren(...out);
     } else {
       const list = visibleRows(data, view);
       // 見えている行だけ描く (リストの高さ 707 − 上 20 を 120 で割って切り上げ = 6)
-      rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i) : clipCard(row, i))));
+      const sel = (i) => ({ selected: (view.selected ?? []).includes(i) });
+      rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, sel(i)) : clipCard(row, i, sel(i)))));
     }
     popover.hidden = !view.popover;
     if (view.popover) popover.replaceChildren(...filterSections(view));

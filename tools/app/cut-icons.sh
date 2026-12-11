@@ -64,6 +64,7 @@ cut tok-x              token  $D 345 70 16 16
 cut clear              card   $D 1202 70 16 16
 cut filter-on          card   $D 1224 70 16 16
 cut app-com.tinyspeck.slackmacgap clip $D 276 168 14 14
+cut app-com.apple.mail clip en/D-search-popover-dark.png 276 168 14 14
 # フィルタの一覧のチップ (地 #282828、選択中の「今日」は白α0.08)。列は x=1064 / 1178.67 / 1293.33、行のピッチ 28、
 # アイコンはチップの左 8・上 4 から。幅 = 文字の始まり − 4 − 左 8 (記号ごとに違う: … 14 / folder・tray 17 / calendar 15)
 cut chip-app-com.figma.Desktop       chip $D 1072 132 14 14

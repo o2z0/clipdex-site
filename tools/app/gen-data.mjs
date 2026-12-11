@@ -56,13 +56,13 @@ const APP_NAMES = {
 };
 
 // 素材 A: #3366FF の下に Finder の画像 3 枚 (Masa が Finder で ⌘C してアプリに捕捉させたもの。
-// seed.py は画像を作らない)。表示は「9 分前」。画像の実体は ClipDex の tools/demo/assets/*.svg。
+// seed.py は画像を作らない)。表示は ja「9 分前」/ en「39 minutes ago」(撮った回が違う)。画像の実体は ClipDex の tools/demo/assets/*.svg。
 const HISTORY_IMAGES = [
   { name: "logo.png", w: 1200, h: 1200, thumb: "thumb-logo.png" },
   { name: "chart.png", w: 1200, h: 1200, thumb: "thumb-chart.png" },
   { name: "note.png", w: 1200, h: 1200, thumb: "thumb-note.png" },
 ];
-const HISTORY_IMAGES_AGO = 9 * 60 + 30;
+const HISTORY_IMAGES_AGO = { ja: 9 * 60 + 30, en: 39 * 60 + 30 };
 
 // 素材 A の相対時刻。seed.py は 20 分刻み (i * 1200 秒) で積むが、撮影までの経過で表示が 1 分ずれた行がある。
 // 写っている行は素材どおりの分にし、写っていない行は 20 分刻みのまま (+30 秒 = 表示は切り捨てなので i*20 分)。
@@ -100,12 +100,11 @@ function build(content, catalog, lang) {
   content.clips.forEach((c, i) => {
     const min = AGO_MIN_FROM_CAPTURE[i] ?? i * 20;
     clips.push({ app: c.bundle, text: c.text, at: ago(min * 60 + (min === 0 ? 0 : 30)) });
-    if (i === 0) {
-      for (const img of HISTORY_IMAGES) {
-        clips.push({ app: "com.apple.finder", image: img, at: ago(HISTORY_IMAGES_AGO) });
-      }
-    }
   });
+  // 画像は時刻の位置に差し込む (新しい順。同時刻は差し込む側が後ろ)
+  const images = HISTORY_IMAGES.map((img) => ({ app: "com.apple.finder", image: img, at: ago(HISTORY_IMAGES_AGO[lang]) }));
+  const at = clips.findIndex((c) => Date.parse(c.at) < Date.parse(images[0].at));
+  clips.splice(at === -1 ? clips.length : at, 0, ...images);
   const groups = content.snippet_groups.map((g, i) => ({ id: `g${i}`, name: g.name }));
   const gid = Object.fromEntries(groups.map((g) => [g.name, g.id]));
   // 並び = 素材 B (すべて): 写真 3 枚が先頭、続いてテキストが content の順。

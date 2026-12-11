@@ -723,6 +723,11 @@ export const DATA = {
         "at": "2026-12-08T06:00:00.000Z"
       },
       {
+        "app": "com.apple.dt.Xcode",
+        "text": "let formatter = ISO8601DateFormatter()\nformatter.formatOptions = [.withInternetDateTime]",
+        "at": "2026-12-08T05:39:30.000Z"
+      },
+      {
         "app": "com.apple.finder",
         "image": {
           "name": "logo.png",
@@ -730,7 +735,7 @@ export const DATA = {
           "h": 1200,
           "thumb": "thumb-logo.png"
         },
-        "at": "2026-12-08T05:50:30.000Z"
+        "at": "2026-12-08T05:20:30.000Z"
       },
       {
         "app": "com.apple.finder",
@@ -740,7 +745,7 @@ export const DATA = {
           "h": 1200,
           "thumb": "thumb-chart.png"
         },
-        "at": "2026-12-08T05:50:30.000Z"
+        "at": "2026-12-08T05:20:30.000Z"
       },
       {
         "app": "com.apple.finder",
@@ -750,12 +755,7 @@ export const DATA = {
           "h": 1200,
           "thumb": "thumb-note.png"
         },
-        "at": "2026-12-08T05:50:30.000Z"
-      },
-      {
-        "app": "com.apple.dt.Xcode",
-        "text": "let formatter = ISO8601DateFormatter()\nformatter.formatOptions = [.withInternetDateTime]",
-        "at": "2026-12-08T05:39:30.000Z"
+        "at": "2026-12-08T05:20:30.000Z"
       },
       {
         "app": "com.apple.Safari",

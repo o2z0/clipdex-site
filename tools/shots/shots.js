@@ -24,3 +24,10 @@ export const SHOTS = {
     part: "main", view: { page: "report", tab: "history", query: "", tokens: [], added: [], pasted: [], selected: [], popover: false },
   },
 };
+
+// 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
+const EN_CAPTURE = { C: "C-templates-light.png" };
+for (const id of ["A", "B", "C", "D", "F"]) {
+  const s = SHOTS[id];
+  SHOTS[`${id}-en`] = { ...s, lang: "en", capture: EN_CAPTURE[id] ?? s.capture, view: { ...s.view, ...(id === "D" ? { query: "thanks", caret: true, selected: [0] } : {}) } };
+}

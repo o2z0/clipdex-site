@@ -98,3 +98,10 @@ test("フィルタの一覧のアプリは最後のコピーの新しい順に 9
   assert.deepEqual(a.apps.map((x) => x.name), ["Figma", "Finder", "Xcode", "Safari", "Slack", "メモ", "Visual Studio Code", "Notion", "メール"]);
   assert.equal(a.more, true);
 });
+
+test("英語の履歴は素材 en/A の並び (Figma / Xcode / 画像 3 枚は 39 分前 / Safari)", () => {
+  const rows = visibleRows(DATA.en, { tab: "history" });
+  assert.deepEqual(rows.slice(0, 6).map((r) => [r.appName, r.meta]), [
+    ["Figma", "Just now"], ["Xcode", "20 min ago"], ["Finder", "39 min ago"], ["Finder", "39 min ago"], ["Finder", "39 min ago"], ["Safari", "41 min ago"],
+  ]);
+});
