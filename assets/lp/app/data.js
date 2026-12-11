@@ -5,7 +5,7 @@ export const DATA = {
     "clips": [
       {
         "app": "com.figma.Desktop",
-        "text": "#3366FF",
+        "text": "#6B7280",
         "at": "2026-12-08T06:00:00.000Z"
       },
       {
@@ -723,7 +723,7 @@ export const DATA = {
     "clips": [
       {
         "app": "com.figma.Desktop",
-        "text": "#3366FF",
+        "text": "#6B7280",
         "at": "2026-12-08T06:00:00.000Z"
       },
       {

@@ -97,11 +97,14 @@ function uiStrings(catalog, lang) {
   return ui;
 }
 
+// 実機のデモデータから差し替える文字列。先頭の色見本が青だと目立つので灰にする (Masa 2026-12-11)
+const TEXT_OVERRIDE = { "#3366FF": "#6B7280" };
+
 function build(content, catalog, lang) {
   const clips = [];
   content.clips.forEach((c, i) => {
     const min = AGO_MIN_FROM_CAPTURE[i] ?? i * 20;
-    clips.push({ app: c.bundle, text: c.text, at: ago(min * 60 + (min === 0 ? 0 : 30)) });
+    clips.push({ app: c.bundle, text: TEXT_OVERRIDE[c.text] ?? c.text, at: ago(min * 60 + (min === 0 ? 0 : 30)) });
   });
   // 画像は時刻の位置に差し込む (新しい順。同時刻は差し込む側が後ろ)
   const images = HISTORY_IMAGES.map((img) => ({ app: "com.apple.finder", image: img, at: ago(HISTORY_IMAGES_AGO[lang]) }));
