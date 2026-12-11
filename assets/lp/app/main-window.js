@@ -4,10 +4,10 @@ import { visibleRows, searchSections, filterApps } from "./model.js";
 import { reportHeader, reportBody } from "./report.js";
 
 const ICONS = new URL("./icons/", import.meta.url);
-const icon = (name) => new URL(`${name}.png`, ICONS).href;
+export const icon = (name) => new URL(`${name}.png`, ICONS).href;
 // 窓まわりのアイコンは地ごと切り出してあるので、ライトでは -light の版に差し替える (tools/app/cut-icons.sh)
 const CHROME = /^(traffic|sidebar-toggle|logo|nav-|search|filter|plus|clock)/;
-const themed = (name, theme) => (theme === "light" && CHROME.test(name) ? `${name}-light` : name);
+export const themed = (name, theme) => (theme === "light" && CHROME.test(name) ? `${name}-light` : name);
 
 // 和文の連なり。Chrome はヒラギノのかなにカーニングをかけるが、AppKit の .HiraKakuInterface はかけない
 // (すべて @13pt: Chrome 35.05 / CoreText 36.01、font-kerning: none で 36.00。2026-12-11 実測)。
@@ -28,7 +28,7 @@ export function text(str) {
   return frag;
 }
 
-function el(tag, className, attrs = {}) {
+export function el(tag, className, attrs = {}) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   for (const [k, v] of Object.entries(attrs)) {
@@ -113,8 +113,9 @@ export function format(str, ...args) {
 }
 
 // 登録したものの行 (SnippetRow.swift)。ヘッダーは題だけ (アイコンと時刻は無い)、本文の右は番号バッジ分 40 空ける
-function snippetCard(row, index, { badge = true, selected = false } = {}) {
+export function snippetCard(row, index, { badge = true, selected = false, hover = false } = {}) {
   const card = el("div", "cdx-clip cdx-snippet", { "data-demo": `row-${index}`, "aria-selected": String(selected) });
+  if (hover) card.dataset.hover = "";
   const head = el("div", "cdx-clip-head");
   head.append(el("span", "cdx-snippet-title", { text: row.title }));
   const body = el("div", "cdx-clip-body");
@@ -138,8 +139,9 @@ function snippetCard(row, index, { badge = true, selected = false } = {}) {
   return card;
 }
 
-function clipCard(row, index, { badge = true, selected = false } = {}) {
+export function clipCard(row, index, { badge = true, selected = false, hover = false } = {}) {
   const card = el("div", "cdx-clip", { "data-demo": `row-${index}`, "aria-selected": String(selected) });
+  if (hover) card.dataset.hover = "";
   const head = el("div", "cdx-clip-head");
   head.append(img("cdx-clip-app", `app-${row.app}`), el("span", "cdx-clip-name", { text: row.appName }), el("span", "cdx-clip-time", { text: row.meta }));
   card.append(head, clipBody(row));

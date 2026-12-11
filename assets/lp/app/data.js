@@ -711,7 +711,11 @@ export const DATA = {
       "Show More": "もっと見る",
       "This Week": "今週",
       "Last Week": "先週",
-      "Last 30 Days": "過去30日"
+      "Last 30 Days": "過去30日",
+      "Copy & Switch Back": "コピーして元のアプリへ",
+      "Close": "閉じる",
+      "Copy": "コピー",
+      "Image": "画像"
     }
   },
   "en": {
@@ -1427,7 +1431,11 @@ export const DATA = {
       "Show More": "Show More",
       "This Week": "This Week",
       "Last Week": "Last Week",
-      "Last 30 Days": "Last 30 Days"
+      "Last 30 Days": "Last 30 Days",
+      "Copy & Switch Back": "Copy & Switch Back",
+      "Close": "Close",
+      "Copy": "Copy",
+      "Image": "Image"
     }
   }
 };

@@ -37,6 +37,8 @@ const UI_KEYS = [
   // 登録したもの・横断検索・フィルタの一覧
   "Text %lld / %lld", "Media %lld / %lld", "Clipboard History (%lld)", "Saved Items (%lld)",
   "Apps", "Groups", "Date", "Ungrouped", "Show More", "This Week", "Last Week", "Last 30 Days",
+  // ⇧⌘V のピッカー (キーヒントは App Store 版の文言、プレビューの題の行)
+  "Copy & Switch Back", "Close", "Copy", "Image",
 ];
 
 // アプリの表示名 (システムが返す名前なので xcstrings には無い)。素材 D のアプリの token から写す。

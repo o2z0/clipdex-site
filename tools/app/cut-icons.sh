@@ -81,6 +81,9 @@ cut chip-folder        chip   $D 1072 270 17 14
 cut chip-tray          chip   $D 1072 298 17 14
 cut chip-cal-on        chipon $D 1072 352 15 14
 cut chip-cal           chip   $D 1072 380 15 14
+# 素材 E: ピッカーの閉じるボタン (地 #181818) と、プレビューの写真 (aspect fit の実際の外形 x 112〜294)
+cut picker-close       card   ja/E-picker-dark.png 16 16 14 14
+cut preview-car-002    photo  ja/E-picker-dark.png 112 46 182 274
 
 python3 "$(dirname "$0")/strip-png.py" "$dest"/*.png
 ls "$dest" | wc -l

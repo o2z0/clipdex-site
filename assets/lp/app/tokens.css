@@ -17,6 +17,9 @@
   --cdx-highlight: rgb(255 255 255 / 0.15);      /* :232 clipdexSearchHighlight */
   --cdx-warn: rgb(255 166 0 / 0.85);             /* :294 clipdexWarn */
   --cdx-caret: rgb(2 121 255);                   /* NSTextField のキャレット = システムの青 (素材 en/D) */
+  --cdx-clip-hover: rgb(255 255 255 / 0.055);    /* :206-209 */
+  --cdx-panel-border: rgb(255 255 255 / 0.10);   /* :242-245 clipdexPanelBorder */
+  --cdx-keycap: rgb(255 255 255 / 0.10);         /* :247-250 clipdexKeycapFill */
   --cdx-clip-selected: #292929;                  /* 素材 en/D の実測 (カード #181818 の上) */
   --cdx-clip-selected-border: #585858;
   --cdx-focus: rgb(255 255 255 / 0.34);          /* 検索窓のフォーカス枠 (素材 D の実測) */
@@ -44,6 +47,9 @@
   --cdx-highlight: rgb(0 0 0 / 0.15);
   --cdx-warn: rgb(217 140 0);
   --cdx-caret: rgb(0 122 255);
+  --cdx-clip-hover: rgb(0 0 0 / 0.055);
+  --cdx-panel-border: rgb(0 0 0 / 0.10);
+  --cdx-keycap: rgb(0 0 0 / 0.06);
   --cdx-clip-selected: rgb(0 0 0 / 0.07);        /* ライトは素材なし。近似 */
   --cdx-clip-selected-border: rgb(0 0 0 / 0.28);
   --cdx-focus: rgb(0 0 0 / 0.34);               /* ライトは素材なし (D はダークだけ)。近似 */

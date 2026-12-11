@@ -19,6 +19,11 @@ export const SHOTS = {
     mode: "bare", lang: "ja", theme: "dark", size: [1425, 860], capture: "D-search-popover-dark.png",
     part: "main", view: { page: "clipboard", tab: "all", query: "ありがとう", tokens: [{ axis: "date", value: "today" }], added: [], pasted: [], selected: [], popover: true },
   },
+  // E はピッカー (すべて) に car-002 のプレビューが重なった版。ja は car-002 が選択中、en はホバー中 (素材の状態の差)
+  E: {
+    mode: "bare", lang: "ja", theme: "dark", size: [380, 520], capture: "E-picker-dark.png",
+    part: "picker", view: { tab: "all", selected: [2], preview: "car-002" },
+  },
   F: {
     mode: "bare", lang: "ja", theme: "dark", size: [1280, 860], capture: "F-report-dark.png",
     part: "main", view: { page: "report", tab: "history", query: "", tokens: [], added: [], pasted: [], selected: [], popover: false },
@@ -27,6 +32,7 @@ export const SHOTS = {
 
 // 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
 const EN_CAPTURE = { C: "C-templates-light.png" };
+SHOTS["E-en"] = { ...SHOTS.E, lang: "en", view: { tab: "all", hover: 2, preview: "car-002" } };
 for (const id of ["A", "B", "C", "D", "F"]) {
   const s = SHOTS[id];
   SHOTS[`${id}-en`] = { ...s, lang: "en", capture: EN_CAPTURE[id] ?? s.capture, view: { ...s.view, ...(id === "D" ? { query: "thanks", caret: true, selected: [0] } : {}) } };

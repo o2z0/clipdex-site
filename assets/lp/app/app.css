@@ -234,3 +234,29 @@
 .cdx-pop-chip[aria-selected="true"] { background: var(--cdx-selection); }
 .cdx-pop-chip img { height: 14px; flex: none; }
 .cdx-pop-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- ⇧⌘V のピッカー (素材 E の実測と ClipHistoryScene.swift ほか) */
+.cdx.cdx-picker { width: 380px; height: 520px; border-radius: 16px; overflow: hidden; background: var(--cdx-card); } /* 角は OS の切り抜き 16 (実測) */
+.cdx-picker-border { position: absolute; inset: 0; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--cdx-panel-border); pointer-events: none; z-index: 3; } /* 枠は 11 の角丸 (角で切り抜きに削られる) */
+.cdx-picker-close { position: absolute; left: 16px; top: 16px; width: 14px; height: 14px; }   /* 閉じるボタン (キーでない窓の灰色) */
+.cdx-picker-tabs { position: absolute; left: 46px; right: 12px; top: 10.5px; height: 25px; display: flex; align-items: center; gap: 3px; } /* PickerTabsView.swift:24-39 */
+.cdx-picker-rule { position: absolute; left: 0; right: 0; top: 46px; height: 1px; background: var(--cdx-hairline); }
+.cdx-picker-list { position: absolute; left: 0; right: 0; top: 47px; height: 434px; overflow: hidden; }   /* 下は footer の罫線 y=481 */
+.cdx-picker-list .cdx-rows { left: 12px; right: 12px; top: 12px; }                                      /* panelInset 12 */
+.cdx-picker .cdx-snippet-text { padding-right: 32px; }
+.cdx-clip[data-hover] { background: var(--cdx-clip-hover); }
+.cdx-picker-footer {
+  position: absolute; left: 0; right: 0; top: 481px; bottom: 0; box-sizing: border-box; border-top: 1px solid var(--cdx-hairline);
+  padding: 0 16px; display: flex; align-items: center; gap: 16px;                                         /* PickerKeyHintFooter.swift:22-38 */
+}
+.cdx-hint { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cdx-keycap { height: 18px; box-sizing: border-box; padding: 2px 8px; border-radius: 4px; background: var(--cdx-keycap); font-size: 11px; line-height: 14px; color: var(--cdx-label); } /* KeycapLabel.swift:4-21 */
+.cdx-hint-label { font-size: 11px; line-height: 14px; color: var(--cdx-text-2); }
+.cdx-preview {                                                                                           /* x 38〜368、y 12〜332 (右寄せ・上端 12 で実測) */
+  position: absolute; left: 38px; top: 12px; width: 330px; height: 320px; box-sizing: border-box; z-index: 2;
+  border-radius: 10px; background: var(--cdx-card); box-shadow: inset 0 0 0 1px var(--cdx-panel-border);
+}
+.cdx-preview-title { position: absolute; left: 12px; top: 12px; font-size: 11px; line-height: 14px; color: var(--cdx-text-2); white-space: nowrap; }
+.cdx-preview-frame { position: absolute; left: 12px; top: 34px; width: 306px; height: 274px; display: flex; justify-content: center; } /* aspect fit で中央 */
+.cdx-preview-frame img { height: 274px; }
+.cdx-preview-frame::after { content: ""; position: absolute; inset: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--cdx-thumb-border); } /* 枠は画像の上 */

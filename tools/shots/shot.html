@@ -18,6 +18,7 @@
 <script type="module">
 import { SHOTS } from "./shots.js";
 import { mountMainWindow } from "../../assets/lp/app/main-window.js";
+import { mountPicker } from "../../assets/lp/app/picker.js";
 
 const params = new URLSearchParams(location.search);
 const id = params.get("shot");
@@ -31,6 +32,8 @@ try {
   if (shot.part === "main") {
     const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });
     win.update(shot.view);
+  } else if (shot.part === "picker") {
+    mountPicker(stage, { lang: shot.lang, theme: shot.theme }).update(shot.view);
   }
   await document.fonts.ready;
   await Promise.all([...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
