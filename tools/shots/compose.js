@@ -93,9 +93,10 @@ export async function compose(stage, shot) {
   const cap = shot.caption[shot.lang];
   if (shot.hero) {
     // ヒーロー: 左半分の中央 (x 360) にキャプションとロゴ
-    placeText(stage, { text: cap.text, className: en ? "cmp-cap-en cmp-hero" : "cmp-cap-ja cmp-hero", cx: 360, baseline: 385.6, width: cap.width });
-    placeVector(stage, mark, [210, 453, 264.5, 496.5]);
-    placeVector(stage, type, [283, 453, 510.5, 496]);
+    // v1.1 の配置から 15 下げ、キャプション〜ロゴの塊の中心を窓の中心と同じ y 440 に (Masa 2026-12-11)
+    placeText(stage, { text: cap.text, className: en ? "cmp-cap-en cmp-hero" : "cmp-cap-ja cmp-hero", cx: 360, baseline: 400.6, width: cap.width });
+    placeVector(stage, mark, [210, 468, 264.5, 511.5]);
+    placeVector(stage, type, [283, 468, 510.5, 511]);
   } else {
     placeText(stage, { text: shot.label, className: "cmp-label", cx: 720, baseline: 83.7 });
     placeVector(stage, mark, [711, 107.5, 728.5, 120.5]);

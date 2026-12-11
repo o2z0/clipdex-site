@@ -29,7 +29,8 @@
   .cmp-shadow { position: absolute; left: 0; top: 0; width: 1280px; height: 860px; border-radius: 15px;
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.95), 0 17px 40px rgb(0 0 0 / 0.73); }
   .cmp-win[data-theme="light"] .cmp-shadow { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 16px 40px rgb(0 0 0 / 0.44); }
-  .cmp-edge { position: absolute; left: 0; top: 0; width: 1280px; height: 860px; border-radius: 15px; pointer-events: none; z-index: 5;
+  /* 縁は窓の中身の上、窓からはみ出す一覧 (.cdx-pop の z-index 2) の下 */
+  .cmp-edge { position: absolute; left: 0; top: 0; width: 1280px; height: 860px; border-radius: 15px; pointer-events: none; z-index: 1;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 0 rgb(255 255 255 / 0.15); }
   .cmp-win[data-theme="light"] .cmp-edge { display: none; }
   .cmp-win[data-part="picker"] .cmp-shadow, .cmp-win[data-part="picker"] .cmp-edge { width: 380px; height: 520px; border-radius: 16px; }

@@ -46,7 +46,7 @@ const COMPOSE = {
   "01-hero": {
     hero: true,
     caption: { ja: { text: "ちょうどいいクリップボード", width: 467.8 }, en: { text: "Clipboard, just right.", width: 388.85 } },
-    windows: [{ shot: "A", x: 720.6, y: 129, scale: 0.8681 }],
+    windows: [{ shot: "A", x: 720.6, y: 66.7, scale: 0.8681 }],   // 窓と文字の塊の中心を y 440 (まん中より少し上) に揃える (Masa 2026-12-11)
   },
   "02-history": {
     label: "COPY & PASTE",
