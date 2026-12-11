@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>ClipDex shots</title>
+<link rel="stylesheet" href="../../assets/lp/app/tokens.css">
+<link rel="stylesheet" href="../../assets/lp/app/app.css">
+<style>
+  /* スクショだけ: システムの SF Mono を読む (render.mjs が /__sysfont/ で配る。公開の LP には載せない) */
+  @font-face { font-family: "CdxMono"; src: url("/__sysfont/SFNSMono.ttf"); font-weight: 100 900; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body[data-mode="bare"] .stage { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script type="module">
+import { SHOTS } from "./shots.js";
+import { mountMainWindow } from "../../assets/lp/app/main-window.js";
+
+const params = new URLSearchParams(location.search);
+const id = params.get("shot");
+const mode = params.get("mode") ?? "bare";
+document.body.dataset.mode = mode;
+try {
+  const shot = SHOTS[id];
+  if (!shot) throw new Error(`場面が無い: ${id}`);
+  document.documentElement.lang = shot.lang;
+  const stage = document.getElementById("stage");
+  if (shot.part === "main") {
+    const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });
+    win.update(shot.view);
+  }
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
+  const broken = [...document.images].filter((img) => !img.naturalWidth).map((img) => img.getAttribute("src"));
+  window.__ready = broken.length ? { error: `画像が読めない: ${broken.join(", ")}` } : { ok: true };
+} catch (e) {
+  window.__ready = { error: e.message };
+}
+</script>
+</body>
+</html>

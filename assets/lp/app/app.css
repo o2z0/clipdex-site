@@ -1,0 +1,122 @@
+/* ClipDex の統合窓の部品。寸法は pt = CSS px。出どころ:
+   ファイル名だけのものは ClipDex/Views/ 以下 (HEAD de4b36fc)。「実測」は 12-08 の素材 A を tools/ui/run.sh edges で測った値。
+   アイコン・サムネは素材から 2x で切り出した画像 (tools/app/cut-icons.sh)。下地ごと切ってあるので同じ面の上に置く。 */
+
+/* 和文: AppKit の system font は和文を .HiraKakuInterface-W4 (medium は W5) で描く。中身は
+   ヒラギノ角ゴ W4 / W5 を 12.0037 / 13 = 92.336% に縮めたもの (2026-12-11、CTFontCreateForString で実測:
+   送り 12.0037pt @13pt、外接矩形も同じ比)。Chrome の system-ui は W3 を等倍で使うので、自前で同じ形にする。 */
+@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W4"); font-weight: 100 450; size-adjust: 92.336%; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "CdxJA"; src: local("HiraginoSans-W5"); font-weight: 451 900; size-adjust: 92.336%; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+
+.cdx {
+  position: relative;
+  width: 1280px; height: 860px;                 /* 素材 A の窓 (2560×1720 px) */
+  border-radius: 15px;                          /* 実測: --profile --x 0/2/6/12 --range 0:40 */
+  overflow: hidden;
+  background: var(--cdx-window);
+  font-family: "CdxJA", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+  color: var(--cdx-text-1);
+  user-select: none;
+  /* 等幅 = SF Mono (.system(design: .monospaced))。Chrome は隠しの .SFNSMono を引けないので、スクショのページだけ
+     システムの SFNSMono.ttf を CdxMono として読む (shot.html)。LP では Menlo に落ちる (近似で許す、spec「制約」) */
+  --cdx-mono: "CdxMono", ui-monospace, Menlo, monospace;
+}
+.cdx img { display: block; }
+.cdx-ja { font-kerning: none; }                                              /* main-window.js の text() を参照 */
+.cdx-abs { position: absolute; }
+
+/* ---------------------------------------------------------------- サイドバー (幅 220、MainScene.swift:9-10) */
+.cdx-traffic { left: 12px; top: 12px; width: 72px; height: 22px; }          /* MainScene.swift:319-327 */
+.cdx-sidebar-toggle { left: 90px; top: 8px; width: 30px; height: 30px; }    /* MainScene.swift:52-53 */
+.cdx-logo { left: 16px; top: 48px; width: 160px; height: 30px; }            /* MainScene.swift:121-134 */
+
+.cdx-nav { left: 0; width: 220px; height: 34px; }                          /* 行の高さ 34、MainScene.swift:139 */
+.cdx-nav[data-row="0"] { top: 108px; }                                      /* 46+34+24+4、MainScene.swift:69,152 */
+.cdx-nav[data-row="1"] { top: 146px; }
+.cdx-nav[data-row="settings"] { top: 814px; }                               /* 帯 810〜852 の縦中央、MainScene.swift:104-109 */
+.cdx-nav-fill { position: absolute; left: 12px; top: 2px; width: 196px; height: 30px; border-radius: 7px; background: var(--cdx-selection); } /* MainScene.swift:176-179 */
+.cdx-nav-icon { position: absolute; left: 20px; top: 2px; width: 24px; height: 30px; }
+.cdx-nav-label {
+  position: absolute; left: 64px; top: 0; height: 34px;                      /* MainScene.swift:149,155 */
+  font-size: 13px; line-height: 34px; color: var(--cdx-label);              /* DesignTokens.swift:95 navLabelSize */
+}
+.cdx-nav[aria-current="page"] .cdx-nav-label { font-weight: 500; }          /* DesignTokens.swift:114 */
+.cdx-side-rule { left: 15px; top: 809px; width: 211px; height: 1px; background: var(--cdx-hairline); } /* MainScene.swift:96-102、実測 y=809 */
+
+/* ---------------------------------------------------------------- コンテンツカード (MainScene.swift:28-40) */
+.cdx-card {
+  left: 244px; top: 46px; width: 1028px; height: 806px;                     /* 220+24 / headerHeight 46 / 右下 8 (LayoutMetrics.contentCardInset) */
+  border-radius: 12px; background: var(--cdx-card);
+  box-shadow: inset 0 0 0 1px var(--cdx-border);
+  overflow: hidden;
+}
+/* カードの中の座標は窓の座標から引く (左 244 / 上 46) */
+.cdx-search {
+  position: absolute; left: 20px; top: 16px; width: 988px; height: 32px;    /* ClipPageView.swift:425-426、SearchBoxMetrics */
+  border-radius: 7px; box-shadow: inset 0 0 0 1px var(--cdx-border);       /* ClipdexSearchBox.swift:13-22 */
+}
+.cdx-search-icon { position: absolute; left: 8px; top: 8px; width: 16px; height: 16px; }   /* 窓の 272,70 から切り出し */
+.cdx-search-filter { position: absolute; right: 10px; top: 8px; width: 16px; height: 16px; }
+.cdx-search-text {
+  position: absolute; left: 34px; right: 40px; top: 0; height: 32px;        /* 余白 12 + アイコン 12 + 間 8 + NSTextField の内側 2 (実測)、TokenSearchField.swift:29-31 */
+  font-size: 13px; line-height: 32px; white-space: nowrap; overflow: hidden;
+}
+.cdx-search-text:empty::before { content: attr(data-placeholder); color: var(--cdx-placeholder); }
+
+.cdx-tabs {
+  position: absolute; left: 20px; right: 20px; top: 60px; height: 25px;     /* 検索窓の下 +12、ChipMetrics.height 25 */
+  display: flex; align-items: center; gap: 3px;                              /* FlatTabBar.swift:13,51 */
+}
+.cdx-chip {
+  display: flex; align-items: center; height: 25px; padding: 0 12px;        /* ClipdexChip.swift:17-24 */
+  border-radius: 7px; font-size: 14px; line-height: 25px; white-space: nowrap;
+  color: var(--cdx-text-2);
+}
+.cdx-chip[aria-selected="true"] { color: var(--cdx-text-1); background: var(--cdx-selection); box-shadow: inset 0 0 0 1px var(--cdx-border); }
+.cdx-chip-icon { width: 16px; height: 16px; margin: 0 6px 0 -4px; }         /* clock 11pt + 間 5 (FlatTabBar.swift:84-87)。切り出しの余白を差し引く */
+.cdx-tab-divider { width: 1px; height: 18px; margin: 0 6px; background: var(--cdx-hairline); flex: none; } /* ClipdexChip.swift:53-58 */
+.cdx-tab-plus { width: 16px; height: 16px; margin: 0 9px; align-self: flex-start; margin-top: 4px; } /* plus 11pt、左右 10 (FlatTabBar.swift:102-114)。切り出しの左余白 1 を差し引く */
+.cdx-band-rule { position: absolute; left: 0; right: 0; top: 97px; height: 1px; background: var(--cdx-hairline); } /* 窓の y=143 */
+
+/* ---------------------------------------------------------------- クリップのリスト (ClipHistoryTable.swift / ClipCard.swift) */
+.cdx-list { position: absolute; left: 0; right: 0; top: 98px; bottom: 1px; overflow: hidden; }
+.cdx-rows { position: absolute; left: 20px; right: 20px; top: 20px; }      /* 表の上 20 (ClipHistoryTable.swift:125)、左右 20 (ClipCard.swift:15) */
+.cdx-clip {
+  position: relative; height: 112px; margin-bottom: 8px;                    /* 行のピッチ 120 (ClipCard.swift:4-7) */
+  border-radius: 10px; background: var(--cdx-clip);                          /* ClipCard.swift:12、DesignTokens.swift:202 */
+}
+.cdx-clip-head { position: absolute; left: 12px; right: 12px; top: 12px; height: 16px; } /* padding 12、ヘッダー 16 (ClipHistoryRow.swift:17-30) */
+.cdx-clip-app { position: absolute; left: 0; top: 1px; width: 14px; height: 14px; }
+.cdx-clip-name, .cdx-clip-time { position: absolute; top: 0; height: 16px; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.cdx-clip-name { left: 18px; color: var(--cdx-text-2); }                    /* アイコン 14 + 間 4 */
+.cdx-clip-time { right: 0; color: var(--cdx-text-3); }
+.cdx-clip-body { position: absolute; left: 12px; right: 12px; top: 36px; height: 64px; } /* ヘッダーの下 +8、高さ 64 (ClipCard.swift:10,91-94) */
+.cdx-clip-text {
+  padding-right: 32px;                                                       /* QuickPickBadge.contentTrailingInset */
+  font-size: 14px; line-height: 22px; margin-top: -1.75px;                   /* 行送り 22 = 16.5 + lineSpacing 5.5、1 行目の上には付かない (-2.75 で 1pt 上に出た、実測で詰めた) */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.cdx-swatch {
+  width: 720px; max-width: 100%; height: 64px; border-radius: 10px;          /* min(幅, 720)、ClipCardContent.swift:79-103 */
+  display: flex; align-items: center; justify-content: center; padding: 0 8px; box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px var(--cdx-thumb-border);
+  font: 13px/16px var(--cdx-mono);                                           /* navLabelSize の等幅 */
+}
+.cdx-square { display: flex; gap: 12px; }                                    /* サムネと文字の間 12 (ClipCardContent.swift:121-140) */
+.cdx-thumb { width: 64px; height: 64px; flex: none; }
+.cdx-tile { width: 64px; height: 64px; flex: none; border-radius: 10px; background: var(--cdx-code); display: grid; place-items: center; }
+.cdx-tile img { width: 24px; height: 24px; }
+.cdx-square-title { font-size: 14px; line-height: 17px; color: var(--cdx-text-1); white-space: nowrap; }
+.cdx-square-sub { margin-top: 4px; font-size: 11px; line-height: 13px; color: var(--cdx-text-2); white-space: nowrap; }
+.cdx-square-detail { margin-top: 4px; font-size: 11px; line-height: 13px; color: var(--cdx-text-3); white-space: nowrap; }
+.cdx-badge {
+  position: absolute; right: 12px; top: 82px; width: 24px; height: 18px;     /* 本文枠の右下 (QuickPickBadge.swift:6-10) */
+  border-radius: 4px; background: var(--cdx-card);
+  font-size: 11px; line-height: 18px; text-align: center; color: var(--cdx-text-2); /* Typography.meta + monospacedDigit (QuickPickBadge.swift:35-37) */
+  font-variant-numeric: tabular-nums;
+}
+.cdx mark { background: var(--cdx-highlight); color: inherit; font-weight: 600; border-radius: 2px; }
+.cdx [hidden] { display: none !important; }

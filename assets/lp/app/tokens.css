@@ -1,0 +1,38 @@
+/* ClipDex の DesignTokens.swift (HEAD de4b36fc) の値。出どころは各行の行番号 (ClipDex/Views/DesignTokens.swift)。
+   色は白 / 黒の α のまま持つ (下の面に重ねて合成される = アプリと同じ)。 */
+.cdx[data-theme="dark"] {
+  --cdx-window: #1f1f1f;                         /* :128 clipdexWindowBase */
+  --cdx-card: #181818;                           /* :141 clipdexContentCard */
+  --cdx-border: rgb(255 255 255 / 0.08);         /* :155 clipdexContentBorder */
+  --cdx-hairline: rgb(255 255 255 / 0.08);       /* :190 clipdexHairline */
+  --cdx-text-1: rgb(255 255 255 / 0.9);          /* :164 clipdexTextPrimary */
+  --cdx-text-2: rgb(255 255 255 / 0.5);          /* :168 clipdexTextSecondary */
+  --cdx-text-3: rgb(255 255 255 / 0.38);         /* :172 clipdexTextTertiary */
+  --cdx-label: rgb(255 255 255 / 0.85);          /* MainScene.swift:148-162 ナビは色の指定なし = NSColor.labelColor (dark) */
+  --cdx-placeholder: rgb(255 255 255 / 0.25);    /* TokenSearchField.swift:179 NSTextField の placeholderTextColor (dark) */
+  --cdx-selection: rgb(255 255 255 / 0.08);      /* :198 clipdexSelection */
+  --cdx-clip: rgb(255 255 255 / 0.035);          /* :202 clipdexClipCard */
+  --cdx-thumb-border: rgb(255 255 255 / 0.12);   /* :237 clipdexThumbBorder */
+  --cdx-code: rgb(0 0 0 / 0.35);                 /* :224 clipdexCodeBlock */
+  --cdx-highlight: rgb(255 255 255 / 0.15);      /* :232 clipdexSearchHighlight */
+  --cdx-warn: rgb(255 166 0 / 0.85);             /* :294 clipdexWarn */
+  color-scheme: dark;
+}
+.cdx[data-theme="light"] {
+  --cdx-window: #f2f2f2;
+  --cdx-card: #fefefe;
+  --cdx-border: rgb(0 0 0 / 0.10);
+  --cdx-hairline: rgb(0 0 0 / 0.10);
+  --cdx-text-1: #1c1c1c;
+  --cdx-text-2: rgb(0 0 0 / 0.5);
+  --cdx-text-3: rgb(0 0 0 / 0.35);
+  --cdx-label: rgb(0 0 0 / 0.85);
+  --cdx-placeholder: rgb(0 0 0 / 0.25);
+  --cdx-selection: rgb(0 0 0 / 0.05);
+  --cdx-clip: rgb(0 0 0 / 0.035);
+  --cdx-thumb-border: rgb(0 0 0 / 0.10);
+  --cdx-code: rgb(0 0 0 / 0.045);
+  --cdx-highlight: rgb(0 0 0 / 0.15);
+  --cdx-warn: rgb(217 140 0);
+  color-scheme: light;
+}

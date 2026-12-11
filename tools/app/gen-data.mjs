@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+// ClipDex のデモの中身と UI の文言から assets/lp/app/data.js を作る。
+//
+//   node tools/app/gen-data.mjs ~/Project-local/2026/ClipDex
+//
+// 入力 (どれも ClipDex リポジトリ):
+//   tools/demo/content.json / content-en.json  … 履歴・登録・集計・ペースト記録の中身 (seed.py が投入するもの)
+//   ClipDex/Localizable.xcstrings              … UI の文言 (下の UI_KEYS に列挙したものだけ引く)
+//
+// 素材 (12-08 の実機キャプチャ ~/Downloads/_ScreenShot/Clipdex/1.3/) にあって content.json に無いものは
+// このファイルの表に書く。どれも「素材の表示を写したもの」で、出どころを各表に書いてある。
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = process.argv[2];
+if (!root) {
+  console.error("使い方: node tools/app/gen-data.mjs <ClipDex リポジトリのパス>");
+  process.exit(2);
+}
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, "../../assets/lp/app/data.js");
+
+// 基準の日時 = 素材の撮影日 (spec: 2026-12-08 の実機素材)。相対時刻と「今日」はここから決まる。
+const NOW = "2026-12-08T15:00:00+09:00";
+const nowMs = Date.parse(NOW);
+const ago = (sec) => new Date(nowMs - sec * 1000).toISOString();
+
+// UI の文言のキー。カタログに無いキーは例外で止める (黙って英語のキーを出さない)。
+const UI_KEYS = [
+  "Clipboard", "Reports", "Settings", "Search", "History", "All",
+  "Just now", "%lld min ago", "%lld hr ago", "Yesterday",
+];
+
+// アプリの表示名 (システムが返す名前なので xcstrings には無い)。素材 D のアプリの token から写す。
+const APP_NAMES = {
+  ja: {
+    "com.figma.Desktop": "Figma", "com.apple.finder": "Finder", "com.apple.dt.Xcode": "Xcode",
+    "com.apple.Safari": "Safari", "com.tinyspeck.slackmacgap": "Slack", "com.apple.Notes": "メモ",
+    "com.microsoft.VSCode": "Visual Studio Code", "notion.id": "Notion", "com.apple.mail": "メール",
+    "com.google.Chrome": "Google Chrome", "com.apple.TextEdit": "テキストエディット",
+  },
+  en: {
+    "com.figma.Desktop": "Figma", "com.apple.finder": "Finder", "com.apple.dt.Xcode": "Xcode",
+    "com.apple.Safari": "Safari", "com.tinyspeck.slackmacgap": "Slack", "com.apple.Notes": "Notes",
+    "com.microsoft.VSCode": "Visual Studio Code", "notion.id": "Notion", "com.apple.mail": "Mail",
+    "com.google.Chrome": "Google Chrome", "com.apple.TextEdit": "TextEdit",
+  },
+};
+
+// 素材 A: #3366FF の下に Finder の画像 3 枚 (Masa が Finder で ⌘C してアプリに捕捉させたもの。
+// seed.py は画像を作らない)。表示は「9 分前」。画像の実体は ClipDex の tools/demo/assets/*.svg。
+const HISTORY_IMAGES = [
+  { name: "logo.png", w: 1200, h: 1200, thumb: "thumb-logo.png" },
+  { name: "chart.png", w: 1200, h: 1200, thumb: "thumb-chart.png" },
+  { name: "note.png", w: 1200, h: 1200, thumb: "thumb-note.png" },
+];
+const HISTORY_IMAGES_AGO = 9 * 60 + 30;
+
+// 素材 A の相対時刻。seed.py は 20 分刻み (i * 1200 秒) で積むが、撮影までの経過で表示が 1 分ずれた行がある。
+// 写っている行は素材どおりの分にし、写っていない行は 20 分刻みのまま (+30 秒 = 表示は切り捨てなので i*20 分)。
+const AGO_MIN_FROM_CAPTURE = { 0: 0, 1: 20, 2: 41 };
+
+// 素材 B: 登録したもの (すべて) の先頭の写真 3 枚 (Masa が Finder から D&D で登録。seed.py は温存するだけ)。
+// bytes は ByteCountFormatter (1000 進) で素材の表示 (7.2 MB など) になる値。
+const SNIPPET_ASSETS = [
+  { title: "202600220022", w: 5162, h: 5028, bytes: 7_200_000, type: "image/png", thumb: "asset-202600220022.png" },
+  { title: "home-0220", w: 2987, h: 4512, bytes: 1_300_000, type: "image/png", thumb: "asset-home-0220.png" },
+  { title: "car-002", w: 1940, h: 2926, bytes: 1_800_000, type: "image/png", thumb: "asset-car-002.png" },
+];
+
+function uiStrings(catalog, lang) {
+  const ui = {};
+  for (const key of UI_KEYS) {
+    const entry = catalog.strings[key];
+    if (!entry) throw new Error(`Localizable.xcstrings にキーが無い: ${JSON.stringify(key)}`);
+    const loc = entry.localizations?.[lang];
+    if (lang === catalog.sourceLanguage && !loc) { ui[key] = key; continue; }
+    if (!loc) throw new Error(`${lang} の訳が無い: ${JSON.stringify(key)}`);
+    const plural = loc.variations?.plural;
+    if (plural) {
+      ui[key] = plural.other.stringUnit.value;
+      if (plural.one) ui[`${key}#one`] = plural.one.stringUnit.value;
+    } else {
+      ui[key] = loc.stringUnit.value;
+    }
+  }
+  return ui;
+}
+
+function build(content, catalog, lang) {
+  const clips = [];
+  content.clips.forEach((c, i) => {
+    const min = AGO_MIN_FROM_CAPTURE[i] ?? i * 20;
+    clips.push({ app: c.bundle, text: c.text, at: ago(min * 60 + (min === 0 ? 0 : 30)) });
+    if (i === 0) {
+      for (const img of HISTORY_IMAGES) {
+        clips.push({ app: "com.apple.finder", image: img, at: ago(HISTORY_IMAGES_AGO) });
+      }
+    }
+  });
+  const groups = content.snippet_groups.map((g, i) => ({ id: `g${i}`, name: g.name }));
+  const gid = Object.fromEntries(groups.map((g) => [g.name, g.id]));
+  // 並び = 素材 B (すべて): 写真 3 枚が先頭、続いてテキストが content の順。
+  const snippets = [
+    ...SNIPPET_ASSETS.map((a, i) => ({ kind: "image", group: null, title: a.title, image: a, at: ago(60 * (i + 1)) })),
+    ...content.snippets.map((s, i) => ({ kind: "text", group: gid[s.group], title: s.title, body: s.body, at: ago(i * 3600 + 600) })),
+  ];
+  const daily = [];
+  const seed = content.daily_seed;
+  for (let i = 0; i < seed.days; i++) {
+    daily.push({ daysAgo: i, copy: seed.copy_per_day[i], paste: seed.paste_per_day[i], peak: seed.peak_hours[i] });
+  }
+  const pastes = content.pastes.map((p, i) => ({ app: p.bundle, type: p.type, text: p.text, at: ago(i * 2820 + Math.floor(i / 6) * 86400) }));
+  return { now: NOW, clips, groups, snippets, daily, pastes, apps: APP_NAMES[lang], ui: uiStrings(catalog, lang) };
+}
+
+const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
+const catalog = read("ClipDex/Localizable.xcstrings");
+const data = {
+  ja: build(read("tools/demo/content.json"), catalog, "ja"),
+  en: build(read("tools/demo/content-en.json"), catalog, "en"),
+};
+const banner = "// 生成物。手で直さない。node tools/app/gen-data.mjs <ClipDex> で作り直す。\n";
+writeFileSync(out, `${banner}export const DATA = ${JSON.stringify(data, null, 2)};\n`);
+console.log(`書いた: ${out} (ja clips ${data.ja.clips.length} / snippets ${data.ja.snippets.length})`);
