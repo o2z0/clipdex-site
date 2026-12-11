@@ -365,8 +365,15 @@ async function keyboard(base, path) {
           state.scenes.some((scene) => scene.id !== first && scene.opacity !== "0")) failures.push(`${label} 開く=${JSON.stringify(state)}`);
     };
     const checkClosed = async (label) => {
-      await sleep(250);
-      const state = await stageState(page);
+      // 開くと同じく完了を最大 600ms 待つ (250ms 固定だと、フェードの最後の 1 フレーム = opacity 0.99x で判定してしまい、
+      // 数回に 1 回 NG になっていた。2026-11-13〜12-11 の既知のぶれ)
+      let state;
+      for (let waited = 0; waited <= 600; waited += 50) {
+        await sleep(50);
+        state = await stageState(page);
+        if (state.scenes.find((scene) => scene.id === "overview")?.opacity === "1" &&
+            state.scenes.every((scene) => scene.id === "overview" || scene.opacity === "0")) break;
+      }
       if (state.active !== "overview" || state.expanded.some((value) => value !== "false") ||
           state.focus !== first || state.scenes.find((scene) => scene.id === "overview")?.opacity !== "1" ||
           state.scenes.some((scene) => scene.id !== "overview" && scene.opacity !== "0")) failures.push(`${label} 閉じる=${JSON.stringify(state)}`);
@@ -661,6 +668,73 @@ const HERO = {
   full: { bands: 3, labels: [[1, "stack"], [2, "archive"], [0, "autopaste"]], end: "archive", targets: TARGET_FULL, stack: true },
 };
 
+// 実演を止めて、つまみ経由で時刻 x へ (range が step に丸めた値で seek する = 同じ x なら毎回同じ時刻)
+const HERO_SEEK = (x) => `(async () => {
+  const toggle = document.querySelector('.puppet-timeline__toggle');
+  const scrub = document.querySelector('.puppet-timeline__scrub');
+  if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+  scrub.value = String(${x});
+  scrub.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  return true;
+})()`;
+
+// 戻る: 途中の場面で止めて別ページへ行き、戻ったときの場面とカーソルが、その時刻で描いた絵と同じ
+// (bfcache で戻れば止めた絵のまま、読み直しなら同じ時刻へ seek し直した絵。どちらも古い DOM が残っていない)
+async function heroBack(base, path) {
+  const failures = [];
+  const url = new URL(path, base);
+  const page = await openPage({ url: url.href,
+    initScript: `addEventListener('pageshow', (e) => { window.__probePersisted = e.persisted; });` });
+  try {
+    await page.idle();
+    await riseToEnd(page);
+    const max = await page.ev(`Number(document.querySelector('.puppet-timeline__scrub').max)`);
+    const x = max * 0.55;
+    await page.ev(HERO_SEEK(x));
+    const before = await page.ev(HERO_STATE);
+    await page.send("Page.navigate", { url: new URL("/privacy/", base).href });
+    await sleep(800);
+    await page.idle();
+    await page.ev(`history.back()`);
+    await sleep(800);
+    await page.idle();
+    const persisted = await page.ev(`window.__probePersisted === true`);
+    if (process.env.PROBE_VERBOSE) console.log(`hero-back ${path}: ${persisted ? "bfcache" : "読み直し"}`);
+    if (!persisted) { await riseToEnd(page); await page.ev(HERO_SEEK(x)); }
+    const after = await page.ev(HERO_STATE);
+    if (after.scene !== before.scene || after.cursor !== before.cursor || Math.abs(after.time - before.time) > 1e-6) {
+      failures.push(`戻る (${persisted ? "bfcache" : "読み直し"}) ${JSON.stringify({ before, after })}`);
+    }
+    if (page.errors.length) failures.push(errorsOf(page));
+  } finally {
+    page.close();
+  }
+  return failures.join("; ");
+}
+
+// タブ裏: 再生中に隠して 2 秒待っても時刻が進まず、戻すと続きから再生する (隠れていた分を一気に飛ばさない)
+async function heroHidden(base, path) {
+  return visit(base, path, {}, async (page) => {
+    const failures = [];
+    await riseToEnd(page);
+    await sleep(500);
+    const time = () => page.ev(`Number(document.querySelector('.puppet-timeline__scrub').value)`);
+    await page.ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__probeHidden || false }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__probeHidden ? 'hidden' : 'visible' }); window.__probeHidden = true; document.dispatchEvent(new Event('visibilitychange'));`);
+    await sleep(100);
+    const t1 = await time();
+    await sleep(2000);
+    const t2 = await time();
+    if (Math.abs(t2 - t1) > 0.05) failures.push(`タブ裏で時刻が進んだ ${t1.toFixed(3)} → ${t2.toFixed(3)}`);
+    await page.ev(`window.__probeHidden = false; document.dispatchEvent(new Event('visibilitychange'));`);
+    await sleep(1000);
+    const t3 = await time();
+    if (!(t3 > t2 + 0.3) || t3 - t2 > 1.6) failures.push(`戻したあと ${t2.toFixed(3)} → ${t3.toFixed(3)} (1 秒待ち)`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
 async function hero(base, path) {
   const expect = HERO[STORE_PAGES.has(path) ? "mas" : "full"];
   const failures = [];
@@ -771,7 +845,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "store-facts": storeFacts, nudge, frames };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "store-facts": storeFacts, nudge, frames };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

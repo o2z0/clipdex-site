@@ -7,7 +7,7 @@ import { mountStackPanel } from "../app/stack-panel.js";
 
 export const SPACE = { width: 1280, height: 720 };   // figure.window の 16:9
 
-// 舞台の文言。ブラウザのページは架空の製品の告知 (今の full-hero.mp4 と同じ趣向)。
+// 舞台の文言。ブラウザのページは架空の製品の告知 (以前の入口の動画 full-hero.mp4 と同じ趣向)。
 // コピーするのは name と change の 2 か所 → ClipDex の履歴の先頭に Safari のアイコンで積まれる
 export const STAGE_TEXT = {
   ja: {

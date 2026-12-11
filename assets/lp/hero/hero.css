@@ -1,6 +1,6 @@
 /* 入口の実演の偽デスクトップ (desktop.js)。座標は 1280×720 の space の px。
    ブラウザ・エディタは実物を写すものではない (照合しない)。ClipDex の窓だけが実物どおり (app.css)。
-   色は今の full-hero.mp4 に写っていた macOS のダークの窓を目で合わせた近似。 */
+   色は以前の入口の動画 (full-hero.mp4) に写っていた macOS のダークの窓を目で合わせた近似。 */
 .desk {
   position: relative;
   overflow: hidden;
