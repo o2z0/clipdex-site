@@ -37,3 +37,13 @@ test("終端 scale は幅 94vw と上下余白 16px に収まる", () => {
     assert.ok(Math.abs(Math.max(boxWidth * scale / (width * 0.94), boxHeight * scale / (height - 32)) - 1) < 1e-9);
   }
 });
+
+test("reserve を渡すと、その分だけ高さを空けて収める (入口の実演の時間軸)", () => {
+  const size = { width: 1180, height: 664 };
+  const area = { width: 1440, height: 744 };
+  const plain = fitScale(size, area);
+  const reserved = fitScale(size, area, 92);
+  assert.ok(reserved < plain);
+  assert.ok(Math.abs(size.height * reserved - (744 - 92)) < 1e-9);
+  assert.equal(fitScale(size, area, 32), plain);
+});
