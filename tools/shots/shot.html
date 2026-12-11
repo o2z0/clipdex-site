@@ -11,6 +11,30 @@
   @font-face { font-family: "CdxMono"; src: url("/__sysfont/SFNSMono.ttf"); font-weight: 100 900; }
   html, body { margin: 0; padding: 0; background: transparent; }
   body[data-mode="bare"] .stage { position: absolute; inset: 0; }
+
+  /* 構成画像 (compose.js)。書体は PostScript 名を local() で別名に結ぶ。無ければ render.mjs が止める */
+  @font-face { font-family: "CapJA"; src: local("ToppanBunkyuMidashiGothicStdN-ExtraBold"); }
+  @font-face { font-family: "CapEN"; src: local("Avenir-Medium"); }
+  @font-face { font-family: "CapLabel"; src: local("Avenir-Black"); }
+  body[data-mode="compose"] .stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; overflow: hidden; }
+  .cmp-text { position: absolute; white-space: nowrap; color: #fff; line-height: 1; -webkit-font-smoothing: antialiased; font-kerning: normal; }
+  .cmp-strut { display: inline-block; width: 0; height: 0; }
+  .cmp-label { font: 21px "CapLabel"; }
+  .cmp-cap-ja { font: 40px "CapJA"; }
+  .cmp-cap-ja.cmp-hero { font-size: 36px; }
+  .cmp-cap-en { font: 36px "CapEN"; }
+  .cmp-comma { margin-right: -0.32em; }                    /* 「、」の送り 0.68em */
+  .cmp-win { position: absolute; transform-origin: 0 0; }
+  /* 影は v1.1 の素材に焼き込まれていた macOS の窓の影を当てはめた値 (窓の pt 単位)。縁は 0.5pt の黒 + 1pt の明るい縁 */
+  .cmp-shadow { position: absolute; left: 0; top: 0; width: 1280px; height: 860px; border-radius: 15px;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.95), 0 17px 40px rgb(0 0 0 / 0.73); }
+  .cmp-win[data-theme="light"] .cmp-shadow { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 16px 40px rgb(0 0 0 / 0.44); }
+  .cmp-edge { position: absolute; left: 0; top: 0; width: 1280px; height: 860px; border-radius: 15px; pointer-events: none; z-index: 5;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 0 rgb(255 255 255 / 0.15); }
+  .cmp-win[data-theme="light"] .cmp-edge { display: none; }
+  .cmp-win[data-part="picker"] .cmp-shadow, .cmp-win[data-part="picker"] .cmp-edge { width: 380px; height: 520px; border-radius: 16px; }
+  .cmp-win[data-part="picker"] .cmp-edge { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), inset 0 1px 0 0 rgb(255 255 255 / 0.15); }
+  .cmp-win > .cdx { position: absolute; left: 0; top: 0; }
 </style>
 </head>
 <body>
@@ -19,6 +43,7 @@
 import { SHOTS } from "./shots.js";
 import { mountMainWindow } from "../../assets/lp/app/main-window.js";
 import { mountPicker } from "../../assets/lp/app/picker.js";
+import { compose } from "./compose.js";
 
 const params = new URLSearchParams(location.search);
 const id = params.get("shot");
@@ -32,6 +57,8 @@ try {
   if (shot.part === "main") {
     const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });
     win.update(shot.view);
+  } else if (shot.mode === "compose") {
+    await compose(stage, shot);
   } else if (shot.part === "picker") {
     mountPicker(stage, { lang: shot.lang, theme: shot.theme }).update(shot.view);
   }
