@@ -11,6 +11,8 @@ export const TARGET = {
   pickRow: '[data-demo="picker"] .cdx-rows > :first-child',
   search: '[data-demo="main"] [data-demo="search"]',
   report: '[data-demo="main"] [data-demo="nav-report"]',
+  filter: '[data-demo="main"] .cdx-search-filter',
+  today: '[data-demo="main"] [data-demo="filter-date-today"]',
 };
 
 // 検索の語 (デモデータの登録「受領連絡」などに当たる。スクショの D と同じ語)
@@ -47,7 +49,13 @@ const steps = [
   { wait: 0.9, as: "zoom" },
   { click: TARGET.search, at: [0.3, 0.5], track: true, guess: [420, 120] },
   { type: QUERY.ja, into: "search", cps: 8 },
-  { wait: 1.0 },
+  { wait: 0.6 },
+  // フィルタの一覧から「今日」を選んで token で絞り込む (素材 D と同じ。一覧は隠れているので track で開いてから測る)
+  { click: TARGET.filter, at: [0.5, 0.5], track: true, guess: [1100, 114], as: "filter-open" },
+  { wait: 0.5 },
+  { click: TARGET.today, at: [0.5, 0.5], track: true, guess: [800, 430], as: "filter-today" },
+  { wait: 0.4, as: "filter-close" },
+  { wait: 0.6 },
   { mark: "still" },
   { wait: 1.6 },
 
@@ -134,11 +142,11 @@ export function viewAtMas(state, api, data) {
     page: reportOn ? "report" : "clipboard",
     tab: "history",
     query: reportOn ? "" : query,
-    tokens: [],
+    tokens: !reportOn && pressed(t, span("filter-today")) ? [{ axis: "date", value: "today" }] : [],
     added,
     pasted: [],
     selected: [],
-    popover: false,
+    popover: !reportOn && pressed(t, span("filter-open")) && !after(t, span("filter-close"), 0.35),   // 今日を押して少ししたら閉じる
     period: "week",
   };
 

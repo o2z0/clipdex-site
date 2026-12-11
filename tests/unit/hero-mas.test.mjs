@@ -15,6 +15,8 @@ const RECTS = {
   [TARGET.pickRow]: { x: 820, y: 141, w: 220, h: 69 },
   [TARGET.search]: { x: 420, y: 106, w: 700, h: 26 },
   [TARGET.report]: { x: 150, y: 212, w: 140, h: 26 },
+  [TARGET.filter]: { x: 1090, y: 106, w: 16, h: 16 },
+  [TARGET.today]: { x: 760, y: 420, w: 90, h: 24 },
 };
 const resolve = (target) => {
   const r = RECTS[target];
@@ -112,4 +114,26 @@ test("区間が引けないとき (台本を組む前) は最初の場面", () =
   assert.equal(view.main.added.length, 0);
   assert.equal(view.picker, null);
   assert.equal(view.mainZoom, 0);
+});
+
+test("search: 語を打ったあと、フィルタの一覧から「今日」を選ぶと token が付き、一覧は閉じる (設計の「探す」= token のフィルタ)", () => {
+  const { api, at } = setup();
+  const [open0] = api.span("filter-open");
+  const [today0, today1] = api.span("filter-today");
+  assert.ok(open0 < today0, "一覧を開いてから今日を押す");
+  const typedEnd = at(open0 - 0.01);
+  assert.equal(typedEnd.main.query, QUERY.ja, "語を打ち終えてから一覧を開く");
+  assert.deepEqual(typedEnd.main.tokens, []);
+  assert.equal(typedEnd.main.popover, false);
+  const opened = at(today0 + 0.01);
+  assert.equal(opened.main.popover, true, "一覧が開いている");
+  assert.deepEqual(opened.main.tokens, [], "押す前は token なし");
+  const still = at(markTime(setup().plan, "still"));
+  assert.deepEqual(still.main.tokens, [{ axis: "date", value: "today" }], "still は token 付き");
+  assert.equal(still.main.popover, false, "still では一覧は閉じている");
+  assert.equal(still.main.query, QUERY.ja);
+  assert.ok(markTime(setup().plan, "still") > today1);
+  // 絞り込んだ結果は 1 件以上 (0 件で通る空振りを防ぐ)
+  const rows = visibleRows(DATA.ja, { tab: "all", query: still.main.query, tokens: still.main.tokens, now: DATA.ja.now });
+  assert.ok(rows.length >= 1, `絞り込みの結果が 0 件`);
 });

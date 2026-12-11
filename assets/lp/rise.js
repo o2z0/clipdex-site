@@ -59,8 +59,9 @@ export function createRise(section, { reduced = false, below = 0, onProgress = n
     wallEl.style.opacity = 1 - state.wallFade;
     windowEl.classList.toggle("is-risen", progress === 1);
     if (railEl) {
-      // 時間軸は起き上がった窓の幅で、窓の下端の直下 (傾いている間は隠す)。reduced は流れのまま窓の下
-      const shown = reduced || progress === 1;
+      // 時間軸は起き上がった窓の幅で、窓の下端の直下 (傾いている間は隠す)。reduced は流れのまま窓の下。
+      // 狭い幅は傾けないので最初から出す (実演は傾いていなければ動くので、操作も出しておく。Astra 2026-12-11)
+      const shown = reduced || geo.narrow || progress === 1;
       railEl.classList.toggle("is-shown", shown);
       // 時間軸は窓と同じ親の中の絶対配置 (流れに場所を取らない)。窓の中心から幅と下端を出す
       const shift = reduced ? 0 : geo.targetShift * eased;
@@ -77,12 +78,13 @@ export function createRise(section, { reduced = false, below = 0, onProgress = n
   };
   const remeasure = () => { geo = null; schedule(); };
   apply();
+  // reduced でも大きさが変われば測り直す (時間軸の幅と位置は窓から出すので)。スクロールには付いていかない
+  addEventListener("resize", remeasure);
+  addEventListener("pageshow", remeasure);
+  addEventListener("load", remeasure, { once: true });
   if (!reduced) {
     addEventListener("scroll", schedule, { passive: true });
-    addEventListener("resize", remeasure);
     addEventListener("hashchange", schedule);
-    addEventListener("pageshow", remeasure);
-    addEventListener("load", remeasure, { once: true });
   }
 
   return {

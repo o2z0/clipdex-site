@@ -61,7 +61,7 @@
 .desk-field { padding: 14px 0; }
 .desk-field + .desk-field { box-shadow: inset 0 1px 0 #2f2f2f; }
 .desk-field-label { margin-bottom: 6px; font-size: 11px; color: #9a9a9a; }
-.desk-field-value { font-size: 15px; line-height: 22px; }
+.desk-field-value { width: fit-content; font-size: 15px; line-height: 22px; }   /* 幅は文字まで: コピーのドラッグが文字の終わりで止まる (欄の右端まで行かない) */
 .desk-selection { background: #3f6aa6; color: #fff; }
 .desk-win[data-key="false"] .desk-selection { background: #4a4a4a; }
 
@@ -99,4 +99,11 @@
 .hero-timeline.is-shown { opacity: 1; visibility: visible; transition: opacity .25s ease; }
 .hero-timeline .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
 @media (prefers-reduced-motion: reduce) { .hero-timeline { transition: none; } }
+/* reduced: スクロールで起き上がる舞台 (200vh + sticky) をやめ、見出し → 窓 → 時間軸を流れのまま置く。
+   sticky のままだと窓 (縮めない) の下の時間軸が sticky の外 (overflow: hidden) に出て、押せなかった (Astra 2026-12-11) */
+@media (prefers-reduced-motion: reduce) {
+  .entry:has([data-hero]) { height: auto; }
+  .entry:has([data-hero]) .entry__sticky { position: relative; top: auto; height: auto; }
+  .entry:has([data-hero]) .entry__content { padding-bottom: 92px; }   /* 下の余白 32 + 時間軸 60 (絶対配置なので場所を取らない) */
+}
 .desk-stack { z-index: 21; }

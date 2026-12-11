@@ -155,3 +155,11 @@ test("履歴の先頭は最後にコピーしたもの (ピッカーの 1 行目
   assert.deepEqual(rows.slice(0, 4).map((r) => r.title), [value("os"), value("date"), value("change"), value("name")]);
   assert.equal(rows[0].app, "com.apple.Safari");
 });
+
+test("エディタのキャレットへのクリックは track (本文が増えるとキャレットが動く。組み立て時の位置だと 2 回目が古い位置を押す)", () => {
+  for (const lang of ["ja", "en"]) {
+    const clicks = stepsFullFor(lang).filter((s) => s.click === T.caret);
+    assert.equal(clicks.length, 2);
+    for (const c of clicks) assert.equal(c.track, true, `${lang} ${c.as}`);
+  }
+});

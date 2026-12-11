@@ -1,8 +1,10 @@
-import { openPage, sleep } from "./kit.mjs";
+import { openPage, sleep, deadline } from "./kit.mjs";
 import { riseState } from "../../assets/lp/rise.js";
 import { focusTransform } from "../../assets/lp/stage.js";
 import { TARGET } from "../../assets/lp/hero/script-mas.js";
 import { TARGET_FULL } from "../../assets/lp/hero/script-full.js";
+// 4 ページの全項目で 482 秒 (2026-12-11、入口の実演の検査を足したあと)。既定の 10 分では 8 割を超えるので 15 分に
+deadline(15 * 60 * 1000, "probe");
 
 const usage = "Usage: node tests/cdp/probe.mjs <base-url> [--only <name>] [--pages / /full/ …]";
 const expectedEdition = new Map([
@@ -167,6 +169,32 @@ async function reduced(base, path) {
     if (after.count !== before.count) failures.push(`rAF=${after.count - before.count}/3s`);
     if (after.hero && (after.hero.scene !== "still" || !after.hero.rail)) failures.push(`実演が止めた場面でない ${JSON.stringify(after.hero)}`);
     if (after.headings.some((h) => h.height <= 0 || h.opacity !== "1")) failures.push(`見出し=${JSON.stringify(after.headings.filter((h) => h.height <= 0 || h.opacity !== "1"))}`);
+    if (after.hero) {
+      // 時間軸は見える所までスクロールすれば押せる (sticky の外に出て押せなかった, Astra 2026-12-11)。
+      // 自分では動かず、章を押せばその章の絵になり、押したあとは動く (利用者が選んだ再生)
+      const ui = await page.ev(`(async () => {
+        const rail = document.querySelector('[data-hero-timeline]');
+        rail.scrollIntoView({ block: 'center' });
+        await new Promise((r) => setTimeout(r, 200));
+        const hit = (el) => { const b = el.getBoundingClientRect(); const h = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return h === el || el.contains(h); };
+        const toggle = rail.querySelector('.puppet-timeline__toggle');
+        const labels = [...rail.querySelectorAll('.puppet-timeline__label')];
+        const scrub = rail.querySelector('.puppet-timeline__scrub');
+        const res = { toggle: hit(toggle), label: hit(labels[1]), playing: toggle.getAttribute('aria-label') };
+        labels[1].click();
+        await new Promise((r) => setTimeout(r, 300));
+        res.scene = document.querySelector('[data-window]').dataset.scene;
+        const t1 = Number(scrub.value);
+        await new Promise((r) => setTimeout(r, 1000));
+        res.advanced = Number(scrub.value) - t1;
+        toggle.click();
+        return res;
+      })()`);
+      const expectScene = STORE_PAGES.has(path) ? "summon" : "stack";
+      if (!ui.toggle || !ui.label) failures.push(`時間軸が押せない ${JSON.stringify(ui)}`);
+      if (/一時停止|Pause/.test(ui.playing)) failures.push(`reduced なのに再生している ${JSON.stringify(ui)}`);
+      if (ui.scene !== expectScene || !(ui.advanced > 0.5)) failures.push(`章を押しても絵が変わらない・動かない ${JSON.stringify(ui)} (期待 ${expectScene})`);
+    }
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   });
@@ -679,37 +707,115 @@ const HERO_SEEK = (x) => `(async () => {
   return true;
 })()`;
 
-// 戻る: 途中の場面で止めて別ページへ行き、戻ったときの場面とカーソルが、その時刻で描いた絵と同じ
-// (bfcache で戻れば止めた絵のまま、読み直しなら同じ時刻へ seek し直した絵。どちらも古い DOM が残っていない)
+// 戻る: 途中の場面で止めて別ページへ行き、戻った直後の絵 (場面とカーソル) が正しい。
+// 正解は別のページで同じ時刻へ 2 回 seek した絵 (2 回目は DOM が揃った状態で測るので、古い DOM の影響を受けない)。
+// bfcache で戻れば止めた時刻のまま正解と同じ。読み直しなら、戻った直後の時刻で同じように引いた正解と同じ
+const PAUSE_NOW = `(async () => {
+  const toggle = document.querySelector('.puppet-timeline__toggle');
+  if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+  await new Promise((r) => setTimeout(r, 200));
+  return true;
+})()`;
+async function heroTruth(base, path, x) {
+  return visit(base, path, {}, async (page) => {
+    await riseToEnd(page);
+    await page.ev(HERO_SEEK(x));
+    await page.ev(HERO_SEEK(x));
+    return page.ev(HERO_STATE);
+  });
+}
 async function heroBack(base, path) {
   const failures = [];
   const url = new URL(path, base);
   const page = await openPage({ url: url.href,
     initScript: `addEventListener('pageshow', (e) => { window.__probePersisted = e.persisted; });` });
+  let before, after, persisted;
   try {
     await page.idle();
     await riseToEnd(page);
     const max = await page.ev(`Number(document.querySelector('.puppet-timeline__scrub').max)`);
-    const x = max * 0.55;
-    await page.ev(HERO_SEEK(x));
-    const before = await page.ev(HERO_STATE);
+    await page.ev(HERO_SEEK(max * 0.55));
+    before = await page.ev(HERO_STATE);
     await page.send("Page.navigate", { url: new URL("/privacy/", base).href });
     await sleep(800);
     await page.idle();
     await page.ev(`history.back()`);
     await sleep(800);
     await page.idle();
-    const persisted = await page.ev(`window.__probePersisted === true`);
+    persisted = await page.ev(`window.__probePersisted === true`);
     if (process.env.PROBE_VERBOSE) console.log(`hero-back ${path}: ${persisted ? "bfcache" : "読み直し"}`);
-    if (!persisted) { await riseToEnd(page); await page.ev(HERO_SEEK(x)); }
-    const after = await page.ev(HERO_STATE);
-    if (after.scene !== before.scene || after.cursor !== before.cursor || Math.abs(after.time - before.time) > 1e-6) {
-      failures.push(`戻る (${persisted ? "bfcache" : "読み直し"}) ${JSON.stringify({ before, after })}`);
-    }
+    if (!persisted) { await riseToEnd(page); await page.ev(PAUSE_NOW); }
+    after = await page.ev(HERO_STATE);   // 戻った直後 (seek し直さない)
     if (page.errors.length) failures.push(errorsOf(page));
   } finally {
     page.close();
   }
+  if (persisted && Math.abs(after.time - before.time) > 1e-6) failures.push(`bfcache で時刻が変わった ${before.time}→${after.time}`);
+  const truth = await heroTruth(base, path, after.time);
+  if (after.scene !== truth.scene || after.cursor !== truth.cursor) {
+    failures.push(`戻った直後の絵 (${persisted ? "bfcache" : "読み直し"}) ${JSON.stringify({ after, truth })}`);
+  }
+  return failures.join("; ");
+}
+
+// 飛ばしても同じ絵: 後ろから・飛び飛びに seek した 1 回目の絵 (場面とカーソル) が、同じ時刻へもう一度 seek した絵と同じ。
+// 1 回目は前の時刻の DOM が残った状態で行き先を測るので、絵を描く前に測ると古い位置を指したまま止まる (Astra 2026-12-11 の指摘)
+async function heroSeek(base, path) {
+  return visit(base, path, {}, async (page) => {
+    const failures = [];
+    await riseToEnd(page);
+    const max = await page.ev(`Number(document.querySelector('.puppet-timeline__scrub').max)`);
+    const times = [];
+    for (let t = max; t >= 0; t -= 0.5) times.push(Number(t.toFixed(3)));   // 後ろから
+    for (let i = 0; i < 12; i++) times.push(Number(((i * 7.3) % max).toFixed(3)));   // 飛び飛び
+    const bad = [];
+    for (const t of times) {
+      await page.ev(HERO_SEEK(t));
+      const first = await page.ev(HERO_STATE);
+      await page.ev(HERO_SEEK(t));
+      const again = await page.ev(HERO_STATE);
+      if (first.scene !== again.scene || first.cursor !== again.cursor) bad.push(`t=${t} ${first.cursor} → ${again.cursor}`);
+    }
+    if (bad.length) failures.push(`seek の 1 回目の絵が違う ${bad.length} 件: ${bad.slice(0, 4).join(" / ")}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 時間軸と再生の条件が揃う: 動いているなら時間軸が出ている。デスクトップで少し上へ戻る (窓が傾く) と止まって時間軸が隠れ、
+// 下まで戻ると続きから動く。狭い幅 (傾けない) は最初から時間軸が出ている (Astra 2026-12-11)
+async function heroRail(base, path) {
+  const failures = [];
+  const T = `Number(document.querySelector('.puppet-timeline__scrub').value)`;
+  const RAIL = `document.querySelector('[data-hero-timeline]').classList.contains('is-shown')`;
+  await visit(base, path, {}, async (page) => {
+    await riseToEnd(page);
+    await sleep(600);
+    const a = await page.ev(T); await sleep(500); const b = await page.ev(T);
+    if (!(b > a)) failures.push(`起き上がっても動かない ${a}→${b}`);
+    const up = await page.ev(`(() => { const e = document.querySelector('[data-rise]'); return e.getBoundingClientRect().top + scrollY + (e.offsetHeight - innerHeight) * 0.7; })()`);
+    await page.scrollTo(up, { io: false });
+    await sleep(400);
+    const c = await page.ev(T); await sleep(1000); const d = await page.ev(T);
+    const railUp = await page.ev(RAIL);
+    if (d !== c) failures.push(`傾いたのに動いている ${c}→${d}`);
+    if (railUp) failures.push("傾いたのに時間軸が出ている");
+    await riseToEnd(page);
+    await sleep(400);
+    const e = await page.ev(T); await sleep(800); const f = await page.ev(T);
+    if (!(f > e) || Math.abs(e - d) > 0.6) failures.push(`起き上がり直して続きから動かない ${d}→${e}→${f}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+  });
+  await visit(base, path, { width: 390, height: 844 }, async (page) => {
+    const top = await page.ev(`(() => { const e = document.querySelector('[data-window]'); return e.getBoundingClientRect().top + scrollY - 200; })()`);
+    await page.scrollTo(top, { io: false });
+    await sleep(1500);
+    const a = await page.ev(T); await sleep(700); const b = await page.ev(T);
+    const rail = await page.ev(RAIL);
+    if (b > a && !rail) failures.push(`狭い幅: 動いているのに時間軸が隠れている ${a}→${b}`);
+    if (!(b > a)) failures.push(`狭い幅: 窓が見えているのに動かない ${a}→${b}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+  });
   return failures.join("; ");
 }
 
@@ -720,6 +826,9 @@ async function heroHidden(base, path) {
     await riseToEnd(page);
     await sleep(500);
     const time = () => page.ev(`Number(document.querySelector('.puppet-timeline__scrub').value)`);
+    // 隠す前に動いていること (止まったまま始まる回帰でも「隠している間は進まない」は通ってしまう)
+    const t0 = await time(); await sleep(600); const t0b = await time();
+    if (!(t0b > t0 + 0.3)) failures.push(`隠す前に動いていない ${t0}→${t0b}`);
     await page.ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__probeHidden || false }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__probeHidden ? 'hidden' : 'visible' }); window.__probeHidden = true; document.dispatchEvent(new Event('visibilitychange'));`);
     await sleep(100);
     const t1 = await time();
@@ -845,7 +954,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "store-facts": storeFacts, nudge, frames };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

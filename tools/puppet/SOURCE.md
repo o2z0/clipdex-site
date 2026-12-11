@@ -9,5 +9,5 @@
 
 ## 例外: LP 側で直したもの (websketch へ戻すまで)
 
-- `timeline.js` の `scrubRange` (2026-12-11、clipdex-site `c858f2f`): つまみの step と max を 10 進で割り切れる形にした。直す前は、尺によって End が最後の 1 刻み手前で止まっていた (フル版の入口の尺 33.95 秒で発覚)。テストは `tests/unit/puppet/timeline.test.mjs` の末尾
+- `timeline.js` の `scrubRange` (2026-12-11、clipdex-site `c858f2f`): つまみの step と max を 10 進で割り切れる形にした。直す前は、尺によって End が最後の 1 刻み手前で止まっていた (フル版の入口の尺 33.95 秒で発覚)。続けて、切り上げの手前の微調整で max が尺を下回る端 (10.0000000001 秒) も直した (Astra 2026-12-11)。テストは `tests/unit/puppet/timeline.test.mjs` の末尾
 - 上の「ここで直さない」に反する。websketch では当時、別の作業 (two-tone) が進行中だったので触らず、websketch へ戻す作業を別タスクにした。websketch に同じ直しが入ったら、もう一度コピーしてこの節を消す

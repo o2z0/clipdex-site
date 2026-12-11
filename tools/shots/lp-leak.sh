@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 out="${1:-$(mktemp -d)}"
-ids="${LEAK_IDS:-A,B,C,D,E,F,A-en,B-en,C-en,D-en,E-en,F-en,desk,desk-en,hero-mas,hero-mas-en,hero-full,hero-full-en,hero-full-pick,hero-full-end,hero-full-end-en}"
+ids="${LEAK_IDS:-A,B,C,D,E,F,A-en,B-en,C-en,D-en,E-en,F-en,desk,desk-en,hero-mas,hero-mas-en,hero-full,hero-full-en,hero-full-pick,hero-full-end,hero-full-end-en,hero-mas-filter,hero-mas-filter-en}"
 node tools/shots/render.mjs --mode bare --only "$ids" --out "$out/plain" >/dev/null
 node tools/shots/render.mjs --mode bare --only "$ids" --out "$out/plain2" >/dev/null
 node tools/shots/render.mjs --mode bare --only "$ids" --out "$out/lp" --lp >/dev/null

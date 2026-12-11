@@ -2,6 +2,7 @@
 // (spec「精度を課す範囲」)。並びは ArchiveSearchView.swift:22-44:
 //   検索窓 → フィルタの帯 (期間・種類 / アプリ) → 罫線 → 一覧 | 詳細 (幅 360) → 罫線 → 下の帯 (高さ 42)
 import { el, text, icon, format } from "./main-window.js";
+import { relativeTime } from "./model.js";   // 履歴と同じ相対時刻 (ページの言語と基準日で。RelativeTimeFormatter.swift)
 
 // 一覧のアプリのアイコン (16pt)。クリップのカードの地で切ったもの → 無ければチップの地のもの → 無ければ出さない (ArchiveResultRow.swift: nil なら省く)
 const ROW_ICON = new Set(["com.apple.Safari", "com.apple.dt.Xcode", "com.apple.finder", "com.apple.mail", "com.figma.Desktop", "com.tinyspeck.slackmacgap"]);
@@ -22,16 +23,6 @@ function appIcon(app, size, place) {
   const i = el("img", "", { src: icon(name), alt: "", draggable: "false" });
   i.style.width = i.style.height = `${size}px`;
   return i;
-}
-
-// 相対時刻 (RelativeTimeFormatter.swift)
-function relative(ui, at, now) {
-  const sec = Math.max(0, (Date.parse(now) - Date.parse(at)) / 1000);
-  if (sec < 60) return ui["Just now"];
-  if (sec < 3600) return format(ui["%lld min ago"], Math.floor(sec / 60));
-  if (sec < 86400) return format(ui["%lld hr ago"], Math.floor(sec / 3600));
-  if (sec < 172800) return ui["Yesterday"];
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 // 一致した所を太字 + 地 (ArchiveResultRow.swift: clipdexSearchHighlight)
@@ -113,7 +104,7 @@ export function mountArchive(card, data, lang) {
       const meta = el("div", "cdx-arch-meta");
       const ic = appIcon(r.app, 16, "row");
       if (ic) meta.append(ic);
-      meta.append(el("span", "", { text: `${appName(r.app)} · ${relative(ui, r.at, data.now)}` }));
+      meta.append(el("span", "", { text: `${appName(r.app)} · ${relativeTime(r.at, data.now, ui)}` }));
       row.append(meta, highlighted(r.text, q));
       return row;
     }));

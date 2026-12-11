@@ -68,7 +68,7 @@ App Store のスクショは、そのあと ClipDex 側で `swift tools/shots/fl
 
 ### puppet を websketch から取り直すとき
 
-`assets/lp/puppet/` は websketch の `parts/puppet-cursor/` の `puppet.js` `route.js` `script.js` `timeline.js` `puppet-cursor.css` `puppet-timeline.css` の写し (どの commit から写したかと直し方の規則は `tools/puppet/SOURCE.md`)。**`timeline.js` だけ LP で直した** (`scrubRange`: つまみの step と max を 10 進で割り切れる形にし、End が最後の 1 刻み手前で止まらないように)。取り直すときは websketch 側に同じ直しが入っているかを先に見て、入っていなければ `scrubRange` を残す。テスト `tests/unit/puppet/` も一緒に写し、`node --test "tests/unit/puppet/*.test.mjs"` と probe の `hero` `hero-back` `hero-hidden` を流す。
+`assets/lp/puppet/` は websketch の `parts/puppet-cursor/` の `puppet.js` `route.js` `script.js` `timeline.js` `puppet-cursor.css` `puppet-timeline.css` の写し (どの commit から写したかと直し方の規則は `tools/puppet/SOURCE.md`)。**`timeline.js` だけ LP で直した** (`scrubRange`: つまみの step と max を 10 進で割り切れる形にし、End が最後の 1 刻み手前で止まらないように)。取り直すときは websketch 側に同じ直しが入っているかを先に見て、入っていなければ `scrubRange` を残す。テスト `tests/unit/puppet/` も一緒に写し、`node --test "tests/unit/puppet/*.test.mjs"` と probe の `hero` `hero-seek` `hero-rail` `hero-back` `hero-hidden` `reduced` を流す。
 
 ### 機能の舞台の画像を差し替えるとき
 

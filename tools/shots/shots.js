@@ -37,6 +37,8 @@ SHOTS["desk-en"] = { ...SHOTS.desk, lang: "en" };
 // JS なしのときの入口の静止画 (assets/hero-poster*.jpg の元)。実演を reduced の場面 (still) で止めた絵
 SHOTS["hero-mas"] = { mode: "bare", lang: "ja", size: [1280, 720], part: "hero", edition: "mas" };
 SHOTS["hero-mas-en"] = { ...SHOTS["hero-mas"], lang: "en" };
+SHOTS["hero-mas-filter"] = { ...SHOTS["hero-mas"], seek: { before: "still", by: 0.9 } };   // 確認用: 「今日」を押した直後 (一覧が開いている)
+SHOTS["hero-mas-filter-en"] = { ...SHOTS["hero-mas-filter"], lang: "en" };
 // フル版の入口 (still = Paste Stack の途中)。確認用に 選ぶだけで貼った直後 (at 秒) と最後 (ペースト記録) も
 SHOTS["hero-full"] = { ...SHOTS["hero-mas"], edition: "full" };
 SHOTS["hero-full-en"] = { ...SHOTS["hero-full"], lang: "en" };

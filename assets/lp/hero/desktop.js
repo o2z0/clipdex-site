@@ -146,8 +146,11 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
 
   function update(view) {
     const front = view.front ?? "browser";
-    // 重なり: 決まった奥行き + 前に出ているものを一番上 (ピッカーとキーは常に最前)
-    const base = { editor: 1, browser: 2, main: 3 };
+    // 重なり: 前に出ているものが一番上。残りは直前に前だった順 (macOS の窓の重なり)。統合窓は寄るまで一度も
+    // 押されないので一番奥。ブラウザが前のときはエディタが次、それ以外 (エディタ・ピッカー・統合窓) はエディタが
+    // ブラウザより上 (どの台本もエディタから呼び出す)。以前は統合窓が常にブラウザより上で、エディタを押すと
+    // 押していない統合窓までブラウザの上に出ていた (2026-12-11 の絵の確認)。ピッカーとキーは常に最前
+    const base = front === "browser" ? { browser: 3, editor: 2, main: 1 } : { editor: 3, browser: 2, main: 1 };
     for (const [name, node] of [["browser", browser], ["editor", editor], ["main", mainHost]]) {
       node.style.zIndex = name === front ? 10 : base[name];
       node.dataset.key = String(name === front || (front === "picker" && name === "editor"));

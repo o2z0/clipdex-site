@@ -68,7 +68,8 @@ export function scrubRange(duration, step) {
   const s = scrubStep(duration, step);
   if (!(duration > 0) || !Number.isFinite(duration)) return { step: String(s), max: String(Math.max(0, duration || 0)) };
   const n = Math.max(1, Math.round(duration / s));
-  const micro = Math.ceil(s * 1e6 - 1e-6);
+  let micro = Math.max(1, Math.ceil(s * 1e6 - 1e-6));    // 浮動小数の誤差で 1 つ上がらないよう少し引いて切り上げる
+  while ((micro * n) / 1e6 < duration) micro++;            // 引いたぶん尺に届かなければ 1µs ずつ足す (max >= duration を保つ)
   return { step: String(micro / 1e6), max: String((micro * n) / 1e6) };
 }
 

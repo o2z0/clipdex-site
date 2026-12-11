@@ -250,7 +250,7 @@ test("resolveChapters: at は数か文字列だけ（null・false・数の文字
 test("scrubRange: max は step の整数倍 (10 進で割り切れる) で、duration 以上", async () => {
   const { scrubRange } = await import("../../../assets/lp/puppet/timeline.js");
   const micro = (s) => { const [i, f = ""] = s.split("."); return BigInt(i + f.padEnd(6, "0").slice(0, 6)); };
-  for (const d of [34.030002115593675, 33.94995848520853, 22.16, 10, 1 / 3, 0.01]) {
+  for (const d of [34.030002115593675, 33.94995848520853, 22.16, 10, 10.0000000001, 1 / 3, 0.01, 0.0000004]) {
     const r = scrubRange(d);
     assert.ok(!/e/.test(r.max + r.step), `指数表記 ${JSON.stringify(r)}`);
     assert.ok((r.step.split(".")[1] ?? "").length <= 6 && (r.max.split(".")[1] ?? "").length <= 6, JSON.stringify(r));

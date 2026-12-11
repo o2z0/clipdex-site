@@ -196,6 +196,7 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
   card.append(search, tabs, el("div", "cdx-band-rule"), list, cap, fab, reportHeader(ui, icon), reportBody(data, lang));
   const archive = full ? mountArchive(card, data, lang) : null;
   const popover = el("div", "cdx-pop", { "data-demo": "filter-popover" });
+  let shownPopKey = null;
   root.append(popover);
   root.append(card);
   parent.append(root);
@@ -290,8 +291,10 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
       const sel = (i) => ({ selected: (view.selected ?? []).includes(i) });
       rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, sel(i)) : clipCard(row, i, sel(i)))));
     }
-    popover.hidden = !view.popover;
-    if (view.popover) popover.replaceChildren(...filterSections(view));
+    // 一覧は閉じていても中身を作っておき visibility で隠す (台本の的「今日」を測れるように)。作り直すのは token が変わったときだけ
+    popover.style.visibility = view.popover ? "" : "hidden";
+    const popKey = JSON.stringify(view.tokens ?? []);
+    if (popKey !== shownPopKey) { shownPopKey = popKey; popover.replaceChildren(...filterSections(view)); }
     root.dataset.saved = String(view.page === "clipboard" && view.tab !== "history");
     root.dataset.scene = `${view.page}:${view.tab}`;
   }

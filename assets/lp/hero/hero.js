@@ -3,6 +3,7 @@
 // それまでは最初の場面を止めて描いておき、setRisen(true) で作る。
 import { createPuppet } from "../puppet/puppet.js";
 import { createTimeline } from "../puppet/timeline.js";
+import { sample } from "../puppet/script.js";
 import { DATA } from "../app/data.js";
 import { mountDesktop, SPACE, STAGE_TEXT } from "./desktop.js";
 import { SCRIPT_MAS, stepsFor, viewAtMas, mainZoomAt } from "./script-mas.js";
@@ -61,6 +62,7 @@ export function createHero(figure, { lang = "ja", edition = "mas", reduced = fal
 
   let puppet = null;
   let timeline = null;
+  let heldByTilt = false;   // 傾いたので止めた (起き上がったら続きから。利用者が止めたものは動かさない)
 
   function start() {
     if (puppet) return;
@@ -71,8 +73,16 @@ export function createHero(figure, { lang = "ja", edition = "mas", reduced = fal
       loop: false,
       autoplay: !reduced,
       observeResize: false,
+      // reduced: 自分では動かず still の場面で止めておき、再生ボタンや章を押したときだけ動く。puppet 自身の
+      // reduced-motion の扱い (どの時刻を指しても still を描く) は切る。切らないと章やつまみを動かしても絵が変わらない
+      ...(reduced ? { env: { matchMedia: undefined } } : {}),
       reduced: "still",
-      beforeFrame: (t, api) => desk.setMainZoom(script.zoomAt(t, api)),
+      // 的を測る前に、その時刻の絵を描いておく。描かずに測ると、seek で飛んだとき前の時刻の DOM で測り
+      // (検索欄がまだレポートの下に隠れている等)、カーソルが古い位置を指したまま止まる。onFrame でもう一度描く (同じ絵)
+      beforeFrame: (t, api) => {
+        desk.setMainZoom(script.zoomAt(t, api));
+        desk.update(script.viewAt(sample(api.plan, t), api, data));
+      },
       onFrame: (state, api) => {
         desk.update(script.viewAt(state, api, data));
         figure.dataset.scene = state.scene ?? script.first;
@@ -92,11 +102,18 @@ export function createHero(figure, { lang = "ja", edition = "mas", reduced = fal
 
   return {
     get puppet() { return puppet; },
-    // 窓の傾きが 0 になった / 傾き始めた。0 のときだけ作る・組み直す
+    // 窓の傾きが 0 になった / 傾き始めた。0 のときだけ作る・組み直す。傾いている間は止める
+    // (時間軸は隠れて止められないし、傾きは測りで吸収できないので track の的がずれる。Astra 2026-12-11)
     setRisen(on) {
-      if (!on) return;
+      if (!on) {
+        if (puppet?.playing) { puppet.pause(); heldByTilt = true; }
+        return;
+      }
       if (!puppet) start();
-      else if (stale) { stale = false; puppet.refresh(); }
+      else {
+        if (stale) { stale = false; puppet.refresh(); }
+        if (heldByTilt) { heldByTilt = false; puppet.play(); }
+      }
     },
     destroy() {
       ro?.disconnect();

@@ -36,7 +36,7 @@ const steps = [
   { mark: "autopaste" },
   ...copy("name"),
   { wait: 0.3 },
-  { click: T.caret, at: [0.5, 0.5], as: "focus-editor" },
+  { click: T.caret, at: [0.5, 0.5], track: true, guess: [700, 160], as: "focus-editor" },   // track: 本文が増えるとキャレットが動く
   { wait: 0.3 },
   { wait: 0.8, as: "key-summon" },
   { wait: 0.3 },
@@ -50,7 +50,7 @@ const steps = [
   ...copy("date"),
   ...copy("os"),
   { wait: 0.3 },
-  { click: T.caret, at: [0.5, 0.5], as: "focus-editor2" },
+  { click: T.caret, at: [0.5, 0.5], track: true, guess: [700, 160], as: "focus-editor2" },
   { wait: 0.3 },
   { wait: 0.8, as: "key-summon2" },
   { wait: 0.3 },
