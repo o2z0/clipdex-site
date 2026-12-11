@@ -42,7 +42,7 @@ export function mountPicker(parent, { lang = "ja", theme = "dark" } = {}) {
     tabs.append(pic("cdx-tab-plus", "plus"));
 
     const opts = (i) => ({ selected: (view.selected ?? []).includes(i), hover: view.hover === i });
-    const list = visibleRows(data, { tab: view.tab });
+    const list = visibleRows(data, { tab: view.tab, added: view.added ?? [] });
     rows.replaceChildren(...list.slice(0, 4).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, opts(i)) : clipCard(row, i, opts(i)))));
 
     // プレビュー (HoverPreviewCard.swift)。題の行は「名前 · 種類 · 寸法 · 容量」を " · " でつなぐ

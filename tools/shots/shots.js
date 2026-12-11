@@ -30,6 +30,11 @@ export const SHOTS = {
   },
 };
 
+// 入口の実演の偽デスクトップ。1280×720 の space。中身は shot.html の deskView が組む
+// (ブラウザで 2 か所コピー → エディタで ⇧⌘V → ピッカーが出た瞬間)
+SHOTS.desk = { mode: "bare", lang: "ja", size: [1280, 720], part: "desk", edition: "mas" };
+SHOTS["desk-en"] = { ...SHOTS.desk, lang: "en" };
+
 // 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
 const EN_CAPTURE = { C: "C-templates-light.png" };
 SHOTS["E-en"] = { ...SHOTS.E, lang: "en", view: { tab: "all", hover: 2, preview: "car-002" } };

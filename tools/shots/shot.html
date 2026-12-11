@@ -6,6 +6,7 @@
 <title>ClipDex shots</title>
 <link rel="stylesheet" href="../../assets/lp/app/tokens.css">
 <link rel="stylesheet" href="../../assets/lp/app/app.css">
+<link rel="stylesheet" href="../../assets/lp/hero/hero.css">
 <style>
   /* スクショだけ: システムの SF Mono を読む (render.mjs が /__sysfont/ で配る。公開の LP には載せない) */
   @font-face { font-family: "CdxMono"; src: url("/__sysfont/SFNSMono.ttf"); font-weight: 100 900; }
@@ -49,6 +50,24 @@ import { SHOTS } from "./shots.js";
 import { mountMainWindow } from "../../assets/lp/app/main-window.js";
 import { mountPicker } from "../../assets/lp/app/picker.js";
 import { compose } from "./compose.js";
+import { mountDesktop, STAGE_TEXT } from "../../assets/lp/hero/desktop.js";
+import { DATA } from "../../assets/lp/app/data.js";
+
+// 偽デスクトップの見本の 1 場面: ブラウザで 2 か所コピーしたあと、エディタで ⇧⌘V を押してピッカーが出た瞬間
+function deskView(lang) {
+  const t = STAGE_TEXT[lang];
+  const now = DATA[lang].now;
+  const value = (key) => t.fields.find((f) => f.key === key).value;
+  const added = ["name", "change"].map((key) => ({ app: "com.apple.Safari", text: value(key), at: now }));
+  return {
+    front: "picker",
+    browser: { selection: { field: "change", to: value("change").length } },
+    editor: { text: t.draft, caret: true },
+    keys: "⇧⌘V",
+    main: { page: "clipboard", tab: "history", query: "", tokens: [], added, pasted: [], selected: [], popover: false },
+    picker: { tab: "history", selected: [0], added },
+  };
+}
 
 const params = new URLSearchParams(location.search);
 const id = params.get("shot");
@@ -59,7 +78,9 @@ try {
   if (!shot) throw new Error(`場面が無い: ${id}`);
   document.documentElement.lang = shot.lang;
   const stage = document.getElementById("stage");
-  if (shot.part === "main") {
+  if (shot.part === "desk") {
+    mountDesktop(stage, { lang: shot.lang, edition: shot.edition }).update(deskView(shot.lang));
+  } else if (shot.part === "main") {
     const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });
     win.update(shot.view);
   } else if (shot.mode === "compose") {
