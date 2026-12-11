@@ -39,38 +39,39 @@ for (const id of ["A", "B", "C", "D", "F"]) {
 }
 
 // App Store の構成画像 (2880×1800)。構図・キャプションは v1.1 と同じ (1.3 の runbook L3)。
-// 窓の位置は v1.1 の .ai の配置から。scale は 1.3 の窓 (1280pt) を v1.1 と同じ幅に縮める倍率。
+// 窓の位置は v1.1 の .ai の配置から。scale は v1.1 と同じ (窓の中の文字が v1.1 と同じ大きさになる。Masa 2026-12-11)。
+// 1.3 の窓は 1280pt と v1.1 (1040pt) より広いので、そのぶん右と下がキャンバスの端で切れる
 // width はキャプションの送りの合計 (.ai の字詰め込み、CSS px)。windows の shot は bare の場面 (en は -en を自動で引く)
 const COMPOSE = {
   "01-hero": {
     hero: true,
     caption: { ja: { text: "ちょうどいいクリップボード", width: 467.8 }, en: { text: "Clipboard, just right.", width: 388.85 } },
-    windows: [{ shot: "A", x: 720.6, y: 129, scale: 0.7053 }],
+    windows: [{ shot: "A", x: 720.6, y: 129, scale: 0.8681 }],
   },
   "02-history": {
     label: "COPY & PASTE",
     caption: { ja: { text: "コピーしたものを、あとから探してすぐ貼れる", width: 856.25 }, en: { text: "Find what you copied. Paste it again in a second.", width: 916.2 } },
-    windows: [{ shot: "A", x: 200, y: 250, scale: 0.8125 }],
+    windows: [{ shot: "A", x: 80, y: 250, scale: 1 }],
   },
   "03-registered": {
     label: "STOCK",
     caption: { ja: { text: "よく使う文章や画像・動画を、グループごとに整理", width: 933.85 }, en: { text: "Keep your go-to text, images, and videos — sorted into groups.", width: 1198.15 } },
-    windows: [{ shot: "B", x: -53.65, y: 250.7, scale: 0.7758 }, { shot: "C", x: 507.65, y: 409.95, scale: 0.7758 }],
+    windows: [{ shot: "B", x: -53.65, y: 250.7, scale: 0.9549 }, { shot: "C", x: 507.65, y: 409.95, scale: 0.9549 }],
   },
   "04-search": {
     label: "SEARCH",
     caption: { ja: { text: "履歴と登録したものを、横断して検索", width: 706.7 }, en: { text: "Search history and saved items, all at once.", width: 808.85 } },
-    windows: [{ shot: "D", x: 144, y: 250, scale: 0.8125 }],
+    windows: [{ shot: "D", x: 7.5, y: 250, scale: 1 }],                 // 窓 + 一覧の張り出しで 1425 幅、中央に
   },
   "05-picker": {
     label: "QUICK",
     caption: { ja: { text: "ショートカットキーで呼び出して、すぐに貼れる", width: 860.1 }, en: { text: "Summon it with a shortcut. Paste right away.", width: 833.95 } },
-    windows: [{ shot: "B", x: 142.35, y: 335.2, scale: 0.7758 }, { shot: "E", x: 895.6, y: 250.7, scale: 1.0426 }],
+    windows: [{ shot: "B", x: 142.35, y: 335.2, scale: 0.9549 }, { shot: "E", x: 950, y: 250.7, scale: 0.7949 }], // ピッカーは v1.1 と中心の x を揃える
   },
   "06-report": {
     label: "REPORT",
     caption: { ja: { text: "コピーの傾向を、期間ごとに確認できる", width: 746.4 }, en: { text: "See your copy habits, period by period.", width: 738.6 } },
-    windows: [{ shot: "F", x: 200, y: 250, scale: 0.8125 }],
+    windows: [{ shot: "F", x: 80, y: 250, scale: 1 }],
   },
 };
 for (const [name, c] of Object.entries(COMPOSE)) {
