@@ -9,9 +9,9 @@ import { visibleRows, relativeTime, reportFigures, heatAlpha, barRatio, searchSe
 const contentPath = join(homedir(), "Project-local/2026/ClipDex/tools/demo/content.json");
 const content = JSON.parse(readFileSync(contentPath, "utf8"));
 
-test("履歴の先頭は #3366FF で、件数は content.json の clips + 素材 A の画像 3 枚", () => {
+test("履歴の先頭は灰の色見本 #6B7280 (実機の #3366FF を差し替え) で、件数は content.json の clips + 素材 A の画像 3 枚", () => {
   const rows = visibleRows(DATA.ja, { tab: "history" });
-  assert.equal(rows[0].title, "#3366FF");
+  assert.equal(rows[0].title, "#6B7280");
   assert.equal(rows.length, content.clips.length + 3);
 });
 
