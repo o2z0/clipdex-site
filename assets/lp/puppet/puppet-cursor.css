@@ -1,0 +1,18 @@
+/* 既定の矢印のカーソル。位置は外側（JS が transform を書く）、押したときの縮みは内側の svg。 */
+.puppet-cursor {
+  color: #17171c;
+  z-index: 5;
+  transition: opacity 0.25s ease;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.28));
+}
+.puppet-cursor[data-visible="false"] { opacity: 0; }
+.puppet-cursor > svg {
+  display: block;
+  transform-origin: var(--puppet-hot-x, 0) var(--puppet-hot-y, 0);
+  transition: scale 0.09s ease;
+}
+.puppet-cursor[data-pressed="true"] > svg { scale: 0.86; }
+/* 動きを減らす設定では、見える / 隠れる・押したときの切り替えも瞬時に */
+@media (prefers-reduced-motion: reduce) {
+  .puppet-cursor, .puppet-cursor > svg { transition: none; }
+}

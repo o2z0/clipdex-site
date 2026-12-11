@@ -1,0 +1,76 @@
+/* puppet-timeline: 章の時間軸。全部 .puppet-timeline の中に閉じる。色と寸法は custom property で */
+.puppet-timeline {
+  --pt-ink: currentColor;                                   /* ボタン・ラベル */
+  --pt-track: color-mix(in srgb, currentColor 16%, transparent);  /* 帯の地 */
+  --pt-fill: currentColor;                                /* 帯の塗り */
+  --pt-gap: 6px;                                            /* 帯の間 */
+  --pt-bar: 3px;                                            /* 帯の太さ */
+  --pt-hit: 22px;                                           /* つまみの当たりの高さ（帯の上下に広げる） */
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--pt-ink);
+}
+.puppet-timeline__toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.puppet-timeline__toggle svg { inline-size: 16px; block-size: 16px; fill: currentColor; }
+.puppet-timeline__toggle:disabled { opacity: 0.4; cursor: default; }
+.puppet-timeline__rail {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  padding-block-start: calc((32px - var(--pt-bar)) / 2);   /* 帯をボタンの中心の高さに */
+}
+.puppet-timeline__bands { display: flex; gap: var(--pt-gap); border-radius: 2px; }
+.puppet-timeline__band { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; gap: calc(var(--pt-hit) / 2 + 2px); }
+.puppet-timeline__bar { block-size: var(--pt-bar); border-radius: var(--pt-bar); background: var(--pt-track); overflow: hidden; }
+.puppet-timeline__fill { block-size: 100%; inline-size: 0; background: var(--pt-fill); }
+.puppet-timeline__label {
+  align-self: flex-start;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: start;
+  opacity: 0.6;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.puppet-timeline__num { margin-inline-end: 0.4em; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.puppet-timeline__band.is-current .puppet-timeline__label { opacity: 1; font-weight: 600; }
+.puppet-timeline__label:hover { opacity: 1; }
+/* つまみ: 帯の上に重ねた透明の range。ラベルは覆わない（当たりは帯の高さのまわりだけ） */
+.puppet-timeline__scrub {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc((32px - var(--pt-hit)) / 2);
+  block-size: var(--pt-hit);
+  inline-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.puppet-timeline__scrub:disabled { cursor: default; }
+.puppet-timeline__rail:has(.puppet-timeline__scrub:focus-visible) .puppet-timeline__bands {
+  outline: 2px solid var(--pt-fill);
+  outline-offset: 6px;
+}
+.puppet-timeline__label:focus-visible,
+.puppet-timeline__toggle:focus-visible { outline: 2px solid var(--pt-fill); outline-offset: 2px; }
