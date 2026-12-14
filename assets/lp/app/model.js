@@ -71,18 +71,49 @@ function clipRow(clip, data, now) {
 }
 
 function snippetRow(snippet, data, now) {
-  const row = { kind: "snippet", title: snippet.title, group: snippet.group, at: snippet.at ?? now, meta: "" };
+  const row = { kind: "snippet", key: snippet.key, title: snippet.title, group: snippet.group, at: snippet.at ?? now, meta: "" };
   if (snippet.image) return { ...row, sub: "", image: snippet.image };
   return { ...row, sub: snippet.body };
 }
 
+// 履歴から登録したときの題 = 本文の最初の空でない行、40 字まで、前後の空白を落とす (SnippetPromotion.swift:5-50)。
+// 題が空なら本文の先頭 40 字 (AppCoordinator.swift:1169)
+export function promotionTitle(body) {
+  for (const line of body.split("\n")) {
+    const t = [...line.replace(/^[\t\p{Zs}]+/u, "")].slice(0, 40).join("").replace(/[\t\p{Zs}]+$/u, ""); // CharacterSet.whitespaces = タブ + Zs
+    if (t) return t;
+  }
+  return [...body].slice(0, 40).join("");
+}
+
+// 登録したものの並び。履歴から登録した行 (addedSnippets、古い順) は全体の先頭に入る = order が最小
+// (AppCoordinator.swift:1130-1132,1171-1174)。後から足したものほど上。削除した行 (removed = DATA[lang].snippets の添字) は抜く
+export function snippetList(data, { addedSnippets = [], removed = [] } = {}) {
+  const added = addedSnippets.map((a, i) => ({ kind: "text", key: `added-${i}`, group: a.group ?? null, title: promotionTitle(a.text), body: a.text, app: a.app }));
+  const gone = new Set(removed);
+  return [...added.reverse(), ...data.snippets.map((s, i) => ({ ...s, key: i })).filter((s) => !gone.has(s.key))];
+}
+
+// 削除のあとに選ぶ行 (削除後の一覧の添字)。消えた行の直後で残る行、無ければ最後に残る行、全部消えたら null
+// (RowSelectionSuccessor.swift:9-17、ClipPageView.swift:842-849)
+export function selectionAfterDelete(count, deleting) {
+  const del = new Set(deleting.filter((i) => i >= 0 && i < count));
+  if (!del.size) return null;
+  const last = Math.max(...del);
+  const surviving = [...Array(count).keys()].filter((i) => !del.has(i));
+  if (!surviving.length) return null;
+  const target = surviving.find((i) => i > last) ?? surviving[surviving.length - 1];
+  return surviving.indexOf(target);
+}
+
 // tab: "history" | "all" | グループの id。query は部分一致 (大小文字を区別しない)。
-export function visibleRows(data, { tab = "history", query = "", tokens = [], added = [], now = data.now } = {}) {
+export function visibleRows(data, { tab = "history", query = "", tokens = [], added = [], addedSnippets = [], removed = [], now = data.now } = {}) {
   let rows;
   if (tab === "history") {
     rows = [...added.slice().reverse(), ...data.clips].map((c) => clipRow(c, data, now));
   } else {
-    const list = tab === "all" ? data.snippets : data.snippets.filter((s) => s.group === tab);
+    const all = snippetList(data, { addedSnippets, removed });
+    const list = tab === "all" ? all : all.filter((s) => s.group === tab);
     rows = list.map((s) => snippetRow(s, data, now));
   }
   rows = rows.filter((r) => passesTokens(r, tokens, now));
@@ -98,40 +129,77 @@ export function visibleRows(data, { tab = "history", query = "", tokens = [], ad
   return out;
 }
 
-// ---------------------------------------------------------------- レポート (週次)
-// 期間 = 今日を含む直近 7 日 (PeriodReportAggregator.swift:18-49)。内訳はコピー回数の多い順 → 同数は bundleId の昇順、
-// 上位 5 + その他 (AppBreakdownSlice.swift:14-57)。% の分母は内訳に並ぶアプリの合計 (AppBreakdownList.swift:31)。
-export function reportFigures(data, period = "week") {
-  const days = data.daily.slice(0, period === "week" ? 7 : data.daily.length);
-  const dates = days.map((d) => d.date).sort();
+// ---------------------------------------------------------------- レポート
+// 期間 (ReportPageView.swift:16-119 / AppCoordinator.swift:2641-2720、範囲は PeriodReportAggregator.swift:18-88):
+//   today = 今日 1 日 / week = 今日を含む 7 日 / last4 = 今日を含む 28 日 / month = 暦月 / year = 暦年。
+//   今月と今年は暦の区切りの末日まで数える (範囲の表示も末日まで)。日付は基準日 now の時差の暦で切る。
+// 内訳はコピー回数の多い順 → 同数は bundleId の昇順、上位 5 + その他 (AppBreakdownSlice.swift:14-57)。
+// % の分母は内訳に並ぶアプリの合計 (AppBreakdownList.swift:31)。文字数は App Store 版 = コピーの文字数、
+// フル版 = ペーストの文字数 (ReportView.swift:117-127) なので両方返す。ヒートマップは今日だけ無い (ReportPageView.swift:80-95)、
+// axis は App Store 版 = "copy"、フル版 = "paste"。
+export const PERIODS = ["today", "week", "last4", "month", "year"];
+
+const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+export function periodRange(now, period) {
+  const local = Date.parse(now) + offsetMinutes(now) * 60000;           // now の暦の 0 時起点で数える
+  const today = ymd(local);
+  const back = (n) => ymd(local - n * 86400000);
+  const [y, m] = today.split("-").map(Number);
+  switch (period) {
+    case "today": return [today, today];
+    case "week": return [back(6), today];
+    case "last4": return [back(27), today];
+    case "month": return [`${today.slice(0, 7)}-01`, ymd(Date.UTC(y, m, 0))];   // 翌月 0 日 = 今月の末日
+    case "year": return [`${y}-01-01`, `${y}-12-31`];
+    default: throw new Error(`期間が不明: ${period}`);
+  }
+}
+
+// 種類の内訳: 0 件は出さない、多い順、同数はコード → URL → 数値 → 自然文 (TypeBreakdownSlice.swift:12-40)
+const TYPE_ORDER = [["code", "Code"], ["url", null], ["number", "Number"], ["natural", "Natural Language"]];
+
+export function reportFigures(data, period = "week", { axis = "copy" } = {}) {
+  const [from, to] = periodRange(data.now, period);
+  const days = data.daily.filter((d) => d.date >= from && d.date <= to);
   const counts = new Map();
-  let copies = 0, chars = 0;
+  const types = new Map();
+  let copies = 0, chars = 0, pastes = 0, pasteChars = 0;
   const heat = Array.from({ length: 7 }, () => new Array(24).fill(0));
   for (const d of days) {
     copies += d.copy;
+    pastes += d.paste ?? 0;
+    pasteChars += d.pasteCharsTotal ?? 0;
     for (const [bundle, a] of Object.entries(d.apps)) {
       counts.set(bundle, (counts.get(bundle) ?? 0) + a.copyCount);
       chars += a.copyChars;
     }
+    for (const [k, n] of Object.entries(d.types ?? {})) types.set(k, (types.get(k) ?? 0) + n);
     const weekday = (new Date(`${d.date}T00:00:00Z`).getUTCDay() + 6) % 7; // 月曜 = 0 (HeatmapAggregator.swift:7-20)
-    for (const [h, n] of Object.entries(d.hourlyCopy)) heat[weekday][Number(h)] += n;
+    for (const [h, n] of Object.entries((axis === "paste" ? d.hourlyPaste : d.hourlyCopy) ?? {})) heat[weekday][Number(h)] += n;
   }
-  const sorted = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const sorted = [...counts].filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const top = sorted.slice(0, 5).map(([bundle, count]) => ({ bundle, count }));
   const rest = sorted.slice(5).reduce((n, [, c]) => n + c, 0);
   if (rest) top.push({ bundle: null, count: rest });
-  const total = top.reduce((n, a) => n + a.count, 0);
-  const byApp = top.map((a) => {
-    const p = (a.count / total) * 100;
-    return {
-      ...a,
-      name: a.bundle ? a.bundle.slice(a.bundle.lastIndexOf(".") + 1) : "Other", // bundleId の最後の . の後ろ (AppBreakdownSlice.swift:60-65)
-      ratio: p / 100,
-      percent: p < 1 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`,
-    };
-  });
-  const heatMax = Math.max(...heat.flat());
-  return { byApp, copies, chars, heat, heatMax, range: `${dates[0]}–${dates[dates.length - 1]}` };
+  const share = (list) => {
+    const total = list.reduce((n, a) => n + a.count, 0);
+    return list.map((a) => {
+      const p = (a.count / total) * 100;
+      return { ...a, ratio: p / 100, percent: p < 1 ? `${p.toFixed(1)}%` : `${Math.round(p)}%` };
+    });
+  };
+  const byApp = share(top).map((a) => ({
+    ...a,
+    name: a.bundle ? a.bundle.slice(a.bundle.lastIndexOf(".") + 1) : (data.ui?.["Other"] ?? "Other"), // bundleId の最後の . の後ろ (AppBreakdownSlice.swift:60-65)
+  }));
+  const byType = share(TYPE_ORDER
+    .map(([key, label], order) => ({ key, name: label ? (data.ui?.[label] ?? label) : "URL", count: types.get(key) ?? 0, order }))
+    .filter((t) => t.count > 0)
+    .sort((a, b) => b.count - a.count || a.order - b.order))
+    .map(({ order, ...t }) => t);
+  const out = { byApp, byType, copies, chars, pastes, pasteChars, range: from === to ? from : `${from}–${to}` };
+  if (period !== "today") Object.assign(out, { heat, heatMax: Math.max(...heat.flat()) });
+  return out;
 }
 
 // 段 = min(2, ⌊count / max × 3⌋) で [0.30, 0.62, 0.95]、0 は 0.06 (HeatmapAggregator.swift:43-54)
@@ -164,13 +232,13 @@ function ftsSnippet(text, ranges) {
 }
 
 // タブに関係なく 履歴 と 登録したもの の 2 節を返す (異軸 AND / 同軸 OR は token が 1 つの範囲のみ)
-export function searchSections(data, { query = "", tokens = [], added = [], now = data.now } = {}) {
+export function searchSections(data, { query = "", tokens = [], added = [], addedSnippets = [], removed = [], now = data.now } = {}) {
   const history = visibleRows(data, { tab: "history", query, tokens, added, now }).map((r) => {
     if (r.hitField !== "title") return r;
     const cut = ftsSnippet(r.title, r.hit);
     return { ...r, title: cut.text, hit: cut.ranges };
   });
-  const saved = visibleRows(data, { tab: "all", query, tokens, now });
+  const saved = visibleRows(data, { tab: "all", query, tokens, addedSnippets, removed, now });
   return { history, saved };
 }
 

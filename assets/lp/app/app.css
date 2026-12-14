@@ -337,3 +337,29 @@
 .cdx-stack-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 33px; box-sizing: border-box; }
 .cdx-stack-status { flex: 1; min-width: 0; font-size: 11px; color: var(--cdx-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cdx-stack-reverse { flex: none; display: grid; place-items: center; color: var(--cdx-text-2); }
+
+/* ================================================================ FEATURES の実演だけの部品 (Task 3) */
+
+/* ---- 右クリックのメニュー (menu.js)。macOS の部品でアプリのコードに値が無いので、macOS 26 のダークの見た目に寄せる
+   (1px の照合はしない、spec「制約」)。文字 13pt、行 24、角丸 10、選んだ行はシステムの青の角丸の地 */
+.cdx-menu {
+  position: absolute; z-index: 5; min-width: 196px; width: max-content; padding: 5px;
+  border-radius: 10px; background: rgb(38 38 38 / 0.97);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 12px 32px rgb(0 0 0 / 0.45);
+  font-size: 13px; line-height: 24px; color: rgb(255 255 255 / 0.88); white-space: nowrap;
+}
+.cdx-menu-item { position: relative; display: flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; }
+.cdx-menu-item[data-hover] { background: #0a5fd6; color: #fff; }
+.cdx-menu-label { flex: 1; padding-right: 24px; }
+.cdx-menu-chevron { display: grid; place-items: center; width: 8px; height: 12px; color: rgb(255 255 255 / 0.6); }
+.cdx-menu-item[data-hover] > .cdx-menu-chevron { color: #fff; }
+.cdx-menu-sep { height: 1px; margin: 5px 10px; background: rgb(255 255 255 / 0.12); }
+.cdx-submenu { left: calc(100% + 6px); top: -5px; min-width: 150px; color: rgb(255 255 255 / 0.88); }   /* 親の行と上を揃える (メニューの内側の余白 5 の分) */
+
+/* ---- 取り消しの HUD (ActionHUD.swift): 13pt、左右 16 / 上下 10、角丸 8、.thinMaterial の地、窓 (ページ) の下から 24 で中央 */
+.cdx-hud {
+  position: absolute; left: 50%; bottom: 24px; z-index: 4; transform: translateX(-50%);
+  padding: 10px 16px; border-radius: 8px; background: rgb(58 58 58 / 0.86);                       /* .thinMaterial (dark) の近似。ぼかしは使わない */
+  font-size: 13px; line-height: 16px; color: var(--cdx-text-1); white-space: nowrap; text-align: center;
+}
+.cdx[data-theme="light"] .cdx-hud { background: rgb(236 236 236 / 0.9); }

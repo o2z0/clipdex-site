@@ -1,8 +1,10 @@
 // ClipDex の統合窓。mount で骨組みを作り、update(view) で中身を描き直す。時計は持たない。
 import { DATA } from "./data.js";
-import { visibleRows, searchSections, filterApps } from "./model.js";
-import { reportHeader, reportBody } from "./report.js";
+import { visibleRows, searchSections, filterApps, snippetList } from "./model.js";
+import { reportHeader, reportBody, setReportPeriod } from "./report.js";
 import { mountArchive } from "./archive.js";
+import { mountMenu } from "./menu.js";
+import { mountHud } from "./hud.js";
 
 const ICONS = new URL("./icons/", import.meta.url);
 export const icon = (name) => new URL(`${name}.png`, ICONS).href;
@@ -152,8 +154,17 @@ export function clipCard(row, index, { badge = true, selected = false, hover = f
 
 // edition: "full" はサイドバーにペースト記録 (クリップボード → ペースト記録 → レポート、MainPage.swift:12) とそのページを足す
 // badges: 行の番号バッジ (1〜9) を出すか。既定は出す (スクショは 1.3 の絵)。ページの入口は版の定数で決めて渡す
-export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true } = {}) {
-  const data = DATA[lang];
+// daily: レポートの集計を差し替える (FEATURES は古い日付を足した features/data.js の FEATURE_DAILY を渡す)。省略時は app/data.js
+//
+// update(view) の欄 (無い欄は入口と同じ絵):
+//   page / tab / query / caret / tokens / popover / added / selected … 入口の欄
+//   addedSnippets: [{ group, text, app }] 履歴から登録した行 (古い順)。全体とそのグループの先頭に出る (model.js snippetList)
+//   removed: [key] 削除して消えている登録。key は DATA[lang].snippets の添字。選択の移り先は model.js selectionAfterDelete
+//   menu: { row, items?, open, hover, at? } | null 右クリックのメニュー (menu.js)
+//   hud: "undo-delete" | null ⌘Z で取り消したときの HUD (hud.js)
+//   period: "today" | "week" | "last4" | "month" | "year" レポートの期間 (既定 "week")
+export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true, daily = null } = {}) {
+  const data = daily ? { ...DATA[lang], daily } : DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx", { "data-theme": theme, lang });
 
@@ -185,21 +196,35 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
   list.append(rows);
   // 上限の帯 (CapStatusFooter.swift)。履歴タブ以外で出る。件数はタブに関係なく全体、Free の上限 テキスト 10 / 素材 5
   const cap = el("div", "cdx-cap");
-  const textCount = data.snippets.filter((x) => !x.image).length;
-  const mediaCount = data.snippets.length - textCount;
   const capItem = (key, n, limit) => {
     const c = el("span", "", { text: format(ui[key], n, limit) });
     if (limit - n <= 2) c.dataset.warn = "";                                 // 残り 2 件以下は警告色 (CapStatusLine.swift:123-127)
     return c;
   };
-  cap.append(capItem("Text %lld / %lld", textCount, 10), el("span", "", { text: "\u00b7" }), capItem("Media %lld / %lld", mediaCount, 5));
+  // 件数は登録・削除で変わるので update で描き直す (変わったときだけ)
+  let shownCap = null;
+  function renderCap(view) {
+    const list = snippetList(data, view);
+    const textCount = list.filter((x) => !x.image).length;
+    const mediaCount = list.length - textCount;
+    const key = `${textCount}/${mediaCount}`;
+    if (key === shownCap) return;
+    shownCap = key;
+    cap.replaceChildren(capItem("Text %lld / %lld", textCount, 10), el("span", "", { text: "\u00b7" }), capItem("Media %lld / %lld", mediaCount, 5));
+  }
+  renderCap({});
   const fab = el("div", "cdx-fab", { "data-demo": "fab" });                  // 右下の＋ (ClipPageView.swift:505-523)
-  card.append(search, tabs, el("div", "cdx-band-rule"), list, cap, fab, reportHeader(ui, icon), reportBody(data, lang));
+  const reportHead = reportHeader(ui, icon);
+  let report = reportBody(data, lang, { edition });
+  let shownPeriod = "week";
+  card.append(search, tabs, el("div", "cdx-band-rule"), list, cap, fab, reportHead, report);
   const archive = full ? mountArchive(card, data, lang) : null;
+  const hud = mountHud(card, ui);
   const popover = el("div", "cdx-pop", { "data-demo": "filter-popover" });
   let shownPopKey = null;
   root.append(popover);
   root.append(card);
+  const menu = mountMenu(root, { ui, groups: data.groups, edition });
   parent.append(root);
 
   // 検索窓の token (TokenSearchField.swift:66-102)。日付の「今日」だけ使う
@@ -286,11 +311,23 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
         list.forEach((row, i) => out.push(card(row, i, { badge: false, selected: (view.selected ?? []).includes(base + i) })));
       }
       rows.replaceChildren(...out);
+      menu.update(view, "text");
     } else {
       const list = visibleRows(data, view);
       // 見えている行だけ描く (リストの高さ 707 − 上 20 を 120 で割って切り上げ = 6)
       const sel = (i) => ({ badge: badges, selected: (view.selected ?? []).includes(i) });
       rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, sel(i)) : clipCard(row, i, sel(i)))));
+      menu.update(view, list[view.menu?.row ?? 0]?.image ? "image" : "text");
+    }
+    renderCap(view);
+    hud.update(view);
+    const period = view.period ?? "week";
+    if (period !== shownPeriod) {
+      shownPeriod = period;
+      const next = reportBody(data, lang, { period, edition });
+      report.replaceWith(next);
+      report = next;
+      setReportPeriod(reportHead, period);
     }
     // 一覧は閉じていても中身を作っておき visibility で隠す (台本の的「今日」を測れるように)。作り直すのは token が変わったときだけ
     popover.style.visibility = view.popover ? "" : "hidden";

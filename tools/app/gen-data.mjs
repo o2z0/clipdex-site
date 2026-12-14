@@ -46,6 +46,13 @@ const UI_KEYS = [
   // ペースト記録のページ (MainPage.swift / ArchiveFilterBar.swift / ArchiveDetailPanel.swift / RecordingStatus.swift)
   "Paste Records", "All Time", "Code", "Number", "Natural Language", "All %lld Items", "%lld characters", "Copy Text", "Recording",
   "Select a Result to View Details",
+  // FEATURES の実演: 右クリックのメニュー (ClipHistoryTable.swift:548-572、逆側の書式は既定 = 書式つきのときの文言)
+  "Copy & Switch Back as Plain Text", "Paste as Plain Text", "Save to Saved Items",
+  // ⌘Z の取り消しの HUD (AppCoordinator.swift:1561-1565 の "Undo: \(label)"、label は "Delete")
+  "Undo: %@",
+  // レポートの期間 (ReportPageView.swift:54-119) とフル版の集計 (ReportView.swift:59-73,117-127)、内訳の「その他」
+  "Today’s Report", "Last 4 Weeks Report", "This Month’s Report", "This Year’s Report", "(Today)", "(Last 28 Days)",
+  "Pastes", "Current Period Pastes by Type", "Hourly Heatmap (Paste)", "Other",
 ];
 
 // アプリの表示名 (システムが返す名前なので xcstrings には無い)。素材 D のアプリの token から写す。
@@ -84,6 +91,22 @@ const SNIPPET_ASSETS = [
   { title: "home-0220", w: 2987, h: 4512, bytes: 1_300_000, type: "image/png", thumb: "asset-home-0220.png" },
   { title: "car-002", w: 1940, h: 2926, bytes: 1_800_000, type: "image/png", thumb: "asset-car-002.png" },
 ];
+
+// 英語のペースト記録の本文。content-en.json の pastes は和文のまま (ClipDex の撮影はペースト記録を写さない) なので、
+// 英語のページでは英文に差し替える。訳は content-en.json の clips / snippets にある同じ内容の英文から取る。
+// 対応する英文が無いものだけ起こした (「起こした」と書いた行)。
+const EN_PASTE_TEXT = {
+  "明日の定例は 14:00 からに変更になりました。会議室は変わりません。": "Tomorrow's standup moves to 2:00 PM. Same room.",   // clips[3]
+  "レビューありがとうございます。指摘の 2 点、直しておきました。": "Thanks for the review. Fixed both points — please take another look.", // clips[12]
+  "お世話になっております。先日いただいた件、来週中にお返事いたします。": "Thanks for reaching out. I'll get back to you on this by the end of next week.", // clips[8]
+  "資料を確かに受け取りました。ありがとうございます。": "Got the files — thank you.",                                 // snippets「Received」
+  "取材メモ: 導入の決め手は「設定を触らずに済むこと」だった。既定値の設計が効いている。":
+    "Interview note: the deciding factor was \"no settings to touch.\" Good defaults are doing the work.",         // clips[4]
+  "Q3 の目標: 既存機能の完成度を上げる。新規機能は 1 つに絞る。": "Q3 goal: polish what we have. Ship exactly one new feature.", // clips[7]
+  "リリース前の残タスク: 審査ノートの更新、スクリーンショット差し替え、告知文の下書き。":
+    "Before release: update the review notes, replace the screenshots, draft the announcement.",                    // 起こした
+  "クリップボード マネージャー macOS 比較": "clipboard manager macOS comparison",                                // clips[17]
+};
 
 function uiStrings(catalog, lang) {
   const ui = {};
@@ -132,18 +155,28 @@ function build(content, catalog, lang) {
     const date = new Date(nowMs - i * 86400000 + offsetMs).toISOString().slice(0, 10);
     const copy = seed.copy_per_day[i], paste = seed.paste_per_day[i], peak = seed.peak_hours[i];
     const chars = paste * 63;
-    const hourlyCopy = {};
+    const hourlyCopy = {}, hourlyPaste = {};
     for (let h = 9; h < 23; h++) {
       const w = Math.max(1, 6 - Math.abs(h - peak));
       hourlyCopy[String(h).padStart(2, "0")] = Math.max(1, Math.floor((copy * w) / 40));
+      hourlyPaste[String(h).padStart(2, "0")] = Math.max(1, Math.floor((paste * w) / 40));
     }
     const app = (div) => ({ copyCount: Math.floor(copy / div), copyChars: Math.floor(chars / div) });
     daily.push({
       date, copy, paste, hourlyCopy,
       apps: { "com.apple.dt.Xcode": app(3), "com.apple.Safari": app(4), "com.google.Chrome": app(5), "com.apple.Notes": app(6) },
+      // フル版のレポート (ペーストの回数・文字数・種類の内訳・PASTE 軸のヒートマップ) が読む分。seed.py の seed_daily と同じ式
+      pasteCharsTotal: chars, hourlyPaste,
+      types: { code: Math.floor(paste / 3), url: Math.floor(paste / 6), number: Math.floor(paste / 8), natural: Math.floor(paste / 2) },
     });
   }
-  const pastes = content.pastes.map((p, i) => ({ app: p.bundle, type: p.type, text: p.text, at: ago(i * 2820 + Math.floor(i / 6) * 86400) }));
+  const pastes = content.pastes.map((p, i) => ({
+    app: p.bundle, type: p.type, text: (lang === "en" && EN_PASTE_TEXT[p.text]) || p.text, at: ago(i * 2820 + Math.floor(i / 6) * 86400),
+  }));
+  if (lang === "en") {
+    const left = pastes.filter((p) => /[\u3040-\u30ff\u3400-\u9fff]/.test(p.text));
+    if (left.length) throw new Error(`英語のペースト記録に和文が残っている: ${JSON.stringify(left.map((p) => p.text))}`);
+  }
   return { now: NOW, clips, groups, snippets, daily, pastes, apps: APP_NAMES[lang], ui: uiStrings(catalog, lang) };
 }
 

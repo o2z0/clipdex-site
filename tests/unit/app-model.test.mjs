@@ -4,7 +4,10 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DATA } from "../../assets/lp/app/data.js";
-import { visibleRows, relativeTime, reportFigures, heatAlpha, barRatio, searchSections, filterApps } from "../../assets/lp/app/model.js";
+import { visibleRows, relativeTime, reportFigures, heatAlpha, barRatio, searchSections, filterApps, selectionAfterDelete } from "../../assets/lp/app/model.js";
+import { menuItems } from "../../assets/lp/app/menu.js";
+import { hudText } from "../../assets/lp/app/hud.js";
+import { FEATURE_DATA } from "../../assets/lp/features/data.js";
 
 const contentPath = join(homedir(), "Project-local/2026/ClipDex/tools/demo/content.json");
 const content = JSON.parse(readFileSync(contentPath, "utf8"));
@@ -104,4 +107,136 @@ test("英語の履歴は素材 en/A の並び (Figma / Xcode / 画像 3 枚は 3
   assert.deepEqual(rows.slice(0, 6).map((r) => [r.appName, r.meta]), [
     ["Figma", "Just now"], ["Xcode", "20 min ago"], ["Finder", "39 min ago"], ["Finder", "39 min ago"], ["Finder", "39 min ago"], ["Safari", "41 min ago"],
   ]);
+});
+
+// ---------------------------------------------------------------- FEATURES の部品 (Task 3)
+
+// 期間の範囲は Swift の式 (ReportPageView.swift / AppCoordinator.swift:2641-2720) から手で出した日付。基準日は 2026-12-08
+const RANGES = {
+  today: ["2026-12-08", "2026-12-08"],
+  week: ["2026-12-02", "2026-12-08"],     // 今日を含む 7 日
+  last4: ["2026-11-11", "2026-12-08"],    // 今日を含む 28 日
+  month: ["2026-12-01", "2026-12-31"],    // 暦月 (dateInterval(of: .month))、末日まで
+  year: ["2026-01-01", "2026-12-31"],     // 暦年
+};
+
+function independentSums(daily, [from, to]) {
+  const days = daily.filter((d) => d.date >= from && d.date <= to);
+  let copies = 0, chars = 0, pastes = 0, pasteChars = 0, heat = 0, heatPaste = 0, apps = 0;
+  for (const d of days) {
+    copies += d.copy; pastes += d.paste; pasteChars += d.pasteCharsTotal;
+    for (const a of Object.values(d.apps)) { chars += a.copyChars; apps += a.copyCount; }
+    for (const n of Object.values(d.hourlyCopy)) heat += n;
+    for (const n of Object.values(d.hourlyPaste)) heatPaste += n;
+  }
+  return { days: days.length, copies, chars, pastes, pasteChars, heat, heatPaste, apps };
+}
+const sumHeat = (h) => h.flat().reduce((a, b) => a + b, 0);
+
+test("FEATURES のデータは境目の前後に 1 日ずつある (7 日目・28 日目・月初・年初)", () => {
+  const dates = new Set(FEATURE_DATA.ja.daily.map((d) => d.date));
+  for (const d of ["2026-12-02", "2026-12-01", "2026-11-11", "2026-11-10", "2026-12-01", "2026-11-30", "2026-01-01", "2025-12-31"]) {
+    assert.ok(dates.has(d), `${d} が無い`);
+  }
+});
+
+for (const [period, range] of Object.entries(RANGES)) {
+  test(`レポート ${period}: 回数・文字数・内訳・ヒートマップが範囲 ${range.join("〜")} の日の合計と一致`, () => {
+    const want = independentSums(FEATURE_DATA.ja.daily, range);
+    assert.ok(want.days > 0);
+    const f = reportFigures(FEATURE_DATA.ja, period);
+    assert.equal(f.copies, want.copies);
+    assert.equal(f.chars, want.chars);
+    assert.equal(f.pastes, want.pastes);
+    assert.equal(f.pasteChars, want.pasteChars);
+    assert.equal(f.byApp.reduce((n, a) => n + a.count, 0), want.apps);
+    assert.equal(f.range, range[0] === range[1] ? range[0] : `${range[0]}–${range[1]}`);
+    if (period === "today") {
+      assert.equal(f.heat, undefined);
+    } else {
+      assert.equal(sumHeat(f.heat), want.heat);
+      assert.equal(sumHeat(reportFigures(FEATURE_DATA.ja, period, { axis: "paste" }).heat), want.heatPaste);
+    }
+  });
+}
+
+test("レポートの期間で数字が変わる (今日 < 週次 < 直近 4 週 < 今年、今月は週次より多い)", () => {
+  const c = (p) => reportFigures(FEATURE_DATA.ja, p).copies;
+  assert.ok(c("today") < c("week") && c("week") < c("last4") && c("last4") < c("year"));
+  assert.ok(c("month") > c("week"));
+});
+
+test("今年の内訳は 6 アプリ = 上位 5 + その他 (ui の訳)。同数は bundleId の昇順", () => {
+  const f = reportFigures(FEATURE_DATA.ja, "year");
+  assert.equal(f.byApp.length, 6);
+  assert.equal(f.byApp[5].bundle, null);
+  assert.equal(f.byApp[5].name, "その他");
+  assert.equal(reportFigures(FEATURE_DATA.en, "year").byApp[5].name, "Other");
+});
+
+test("種類の内訳はコード → URL → 数値 → 自然文の順を同数の決め手に、多い順 (TypeBreakdownSlice.swift)", () => {
+  const f = reportFigures(FEATURE_DATA.ja, "week");
+  const want = independentSums(FEATURE_DATA.ja.daily, RANGES.week);
+  assert.deepEqual(f.byType.map((t) => t.key), ["natural", "code", "url", "number"]);
+  assert.equal(f.byType.reduce((n, t) => n + t.count, 0), FEATURE_DATA.ja.daily
+    .filter((d) => d.date >= RANGES.week[0] && d.date <= RANGES.week[1])
+    .reduce((n, d) => n + Object.values(d.types).reduce((a, b) => a + b, 0), 0));
+  assert.ok(want.pastes > 0);
+});
+
+test("入口のデータ (app/data.js) の週次は今のまま (FEATURES の日を足しても入口の数字は動かない)", () => {
+  const f = reportFigures(DATA.ja, "week");
+  assert.equal(f.copies, 307);
+  assert.equal(FEATURE_DATA.ja.daily.length > DATA.ja.daily.length, true);
+});
+
+test("履歴から登録した行 (addedSnippets) は、そのグループの先頭とすべての先頭に出る", () => {
+  const added = [{ group: "g0", text: "X", app: "com.apple.Safari" }];
+  assert.equal(visibleRows(DATA.ja, { tab: "g0", addedSnippets: added })[0].sub, "X");
+  assert.equal(visibleRows(DATA.ja, { tab: "all", addedSnippets: added })[0].sub, "X");
+  assert.ok(visibleRows(DATA.ja, { tab: "g1", addedSnippets: added }).every((r) => r.sub !== "X"));
+});
+
+test("登録の題は本文の最初の空でない行 (SnippetPromotion.swift、40 字まで)", () => {
+  const rows = visibleRows(DATA.ja, { tab: "g0", addedSnippets: [{ group: "g0", text: "\n  一行目  \n二行目" }] });
+  assert.equal(rows[0].title, "一行目");
+});
+
+test("削除した登録 (removed) は出ない。key は DATA[lang].snippets の添字", () => {
+  const key = DATA.ja.snippets.findIndex((s) => s.title === "お礼");
+  const rows = visibleRows(DATA.ja, { tab: "all", removed: [key] });
+  assert.ok(rows.every((r) => r.title !== "お礼"));
+  assert.equal(rows.length, DATA.ja.snippets.length - 1);
+  assert.equal(visibleRows(DATA.ja, { tab: "all" }).find((r) => r.title === "お礼").key, key);
+});
+
+test("削除のあとの選択は、消えた行の直後で残る行。無ければ最後に残る行 (RowSelectionSuccessor.swift)", () => {
+  assert.equal(selectionAfterDelete(5, [1]), 1);
+  assert.equal(selectionAfterDelete(5, [4]), 3);
+  assert.equal(selectionAfterDelete(5, [1, 2]), 1);
+  assert.equal(selectionAfterDelete(1, [0]), null);
+});
+
+test("英語のペースト記録に和文が無い", () => {
+  for (const p of DATA.en.pastes) assert.doesNotMatch(p.text, /[぀-ヿ一-鿿]/, p.text);
+});
+
+test("右クリックのメニュー: App Store 版のテキスト行 = 取り出し → 逆側の書式 → コピー → 登録 → 区切り → 削除", () => {
+  const items = menuItems(DATA.ja.ui, { edition: "mas", kind: "text" });
+  assert.deepEqual(items.map((i) => i.id), ["paste", "inverse", "copy", "save", "sep", "delete"]);
+  assert.deepEqual(items.map((i) => i.label).filter(Boolean),
+    ["コピーして元のアプリへ", "プレーンテキストでコピーして元のアプリへ", "コピー", "登録したものに保存", "削除"]);
+});
+
+test("右クリックのメニュー: フル版は「貼り付け」、画像の行は逆側の書式が無い、英語", () => {
+  assert.equal(menuItems(DATA.ja.ui, { edition: "full", kind: "text" })[0].label, "貼り付け");
+  assert.equal(menuItems(DATA.ja.ui, { edition: "full", kind: "text" })[1].label, "書式なしで貼り付け");
+  assert.deepEqual(menuItems(DATA.en.ui, { edition: "mas", kind: "image" }).map((i) => i.id), ["paste", "copy", "save", "sep", "delete"]);
+  assert.equal(menuItems(DATA.en.ui, { edition: "mas", kind: "image" })[0].label, "Copy & Switch Back");
+});
+
+test("取り消しの HUD は「元に戻す: 削除」/ 「Undo: Delete」", () => {
+  assert.equal(hudText(DATA.ja.ui, "undo-delete"), "元に戻す: 削除");
+  assert.equal(hudText(DATA.en.ui, "undo-delete"), "Undo: Delete");
+  assert.equal(hudText(DATA.en.ui, null), null);
 });

@@ -304,6 +304,29 @@ export const DATA = {
             "copyCount": 7,
             "copyChars": 367
           }
+        },
+        "pasteCharsTotal": 2205,
+        "hourlyPaste": {
+          "10": 5,
+          "11": 4,
+          "12": 3,
+          "13": 2,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 4
+        },
+        "types": {
+          "code": 11,
+          "url": 5,
+          "number": 4,
+          "natural": 17
         }
       },
       {
@@ -343,6 +366,29 @@ export const DATA = {
             "copyCount": 9,
             "copyChars": 535
           }
+        },
+        "pasteCharsTotal": 3213,
+        "hourlyPaste": {
+          "10": 6,
+          "11": 7,
+          "12": 6,
+          "13": 5,
+          "14": 3,
+          "15": 2,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "types": {
+          "code": 17,
+          "url": 8,
+          "number": 6,
+          "natural": 25
         }
       },
       {
@@ -382,6 +428,29 @@ export const DATA = {
             "copyCount": 5,
             "copyChars": 283
           }
+        },
+        "pasteCharsTotal": 1701,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 2,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 3,
+          "16": 2,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 9,
+          "url": 4,
+          "number": 3,
+          "natural": 13
         }
       },
       {
@@ -421,6 +490,29 @@ export const DATA = {
             "copyCount": 11,
             "copyChars": 619
           }
+        },
+        "pasteCharsTotal": 3717,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 2,
+          "12": 4,
+          "13": 5,
+          "14": 7,
+          "15": 8,
+          "16": 7,
+          "17": 5,
+          "18": 4,
+          "19": 2,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 19,
+          "url": 9,
+          "number": 7,
+          "natural": 29
         }
       },
       {
@@ -460,6 +552,29 @@ export const DATA = {
             "copyCount": 8,
             "copyChars": 462
           }
+        },
+        "pasteCharsTotal": 2772,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 5,
+          "16": 6,
+          "17": 5,
+          "18": 4,
+          "19": 3,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 14,
+          "url": 7,
+          "number": 5,
+          "natural": 22
         }
       },
       {
@@ -499,6 +614,29 @@ export const DATA = {
             "copyCount": 3,
             "copyChars": 189
           }
+        },
+        "pasteCharsTotal": 1134,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 2,
+          "21": 2,
+          "22": 2,
+          "09": 1
+        },
+        "types": {
+          "code": 6,
+          "url": 3,
+          "number": 2,
+          "natural": 9
         }
       },
       {
@@ -538,6 +676,29 @@ export const DATA = {
             "copyCount": 6,
             "copyChars": 346
           }
+        },
+        "pasteCharsTotal": 2079,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 3,
+          "21": 4,
+          "22": 4,
+          "09": 1
+        },
+        "types": {
+          "code": 11,
+          "url": 5,
+          "number": 4,
+          "natural": 16
         }
       }
     ],
@@ -732,7 +893,21 @@ export const DATA = {
       "%lld characters": "%lld 文字",
       "Copy Text": "テキストをコピー",
       "Recording": "記録中",
-      "Select a Result to View Details": "結果を選択すると詳細が表示されます"
+      "Select a Result to View Details": "結果を選択すると詳細が表示されます",
+      "Copy & Switch Back as Plain Text": "プレーンテキストでコピーして元のアプリへ",
+      "Paste as Plain Text": "書式なしで貼り付け",
+      "Save to Saved Items": "登録したものに保存",
+      "Undo: %@": "元に戻す: %@",
+      "Today’s Report": "今日のレポート",
+      "Last 4 Weeks Report": "直近 4 週間のレポート",
+      "This Month’s Report": "今月のレポート",
+      "This Year’s Report": "今年のレポート",
+      "(Today)": "(今日)",
+      "(Last 28 Days)": "(直近 28 日)",
+      "Pastes": "ペースト",
+      "Current Period Pastes by Type": "今期間のペースト・内容別",
+      "Hourly Heatmap (Paste)": "時間帯ヒートマップ（ペースト）",
+      "Other": "その他"
     }
   },
   "en": {
@@ -1039,6 +1214,29 @@ export const DATA = {
             "copyCount": 7,
             "copyChars": 367
           }
+        },
+        "pasteCharsTotal": 2205,
+        "hourlyPaste": {
+          "10": 5,
+          "11": 4,
+          "12": 3,
+          "13": 2,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 4
+        },
+        "types": {
+          "code": 11,
+          "url": 5,
+          "number": 4,
+          "natural": 17
         }
       },
       {
@@ -1078,6 +1276,29 @@ export const DATA = {
             "copyCount": 9,
             "copyChars": 535
           }
+        },
+        "pasteCharsTotal": 3213,
+        "hourlyPaste": {
+          "10": 6,
+          "11": 7,
+          "12": 6,
+          "13": 5,
+          "14": 3,
+          "15": 2,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 5
+        },
+        "types": {
+          "code": 17,
+          "url": 8,
+          "number": 6,
+          "natural": 25
         }
       },
       {
@@ -1117,6 +1338,29 @@ export const DATA = {
             "copyCount": 5,
             "copyChars": 283
           }
+        },
+        "pasteCharsTotal": 1701,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 2,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 3,
+          "16": 2,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 9,
+          "url": 4,
+          "number": 3,
+          "natural": 13
         }
       },
       {
@@ -1156,6 +1400,29 @@ export const DATA = {
             "copyCount": 11,
             "copyChars": 619
           }
+        },
+        "pasteCharsTotal": 3717,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 2,
+          "12": 4,
+          "13": 5,
+          "14": 7,
+          "15": 8,
+          "16": 7,
+          "17": 5,
+          "18": 4,
+          "19": 2,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 19,
+          "url": 9,
+          "number": 7,
+          "natural": 29
         }
       },
       {
@@ -1195,6 +1462,29 @@ export const DATA = {
             "copyCount": 8,
             "copyChars": 462
           }
+        },
+        "pasteCharsTotal": 2772,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 2,
+          "13": 3,
+          "14": 4,
+          "15": 5,
+          "16": 6,
+          "17": 5,
+          "18": 4,
+          "19": 3,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "09": 1
+        },
+        "types": {
+          "code": 14,
+          "url": 7,
+          "number": 5,
+          "natural": 22
         }
       },
       {
@@ -1234,6 +1524,29 @@ export const DATA = {
             "copyCount": 3,
             "copyChars": 189
           }
+        },
+        "pasteCharsTotal": 1134,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "20": 2,
+          "21": 2,
+          "22": 2,
+          "09": 1
+        },
+        "types": {
+          "code": 6,
+          "url": 3,
+          "number": 2,
+          "natural": 9
         }
       },
       {
@@ -1273,6 +1586,29 @@ export const DATA = {
             "copyCount": 6,
             "copyChars": 346
           }
+        },
+        "pasteCharsTotal": 2079,
+        "hourlyPaste": {
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 2,
+          "20": 3,
+          "21": 4,
+          "22": 4,
+          "09": 1
+        },
+        "types": {
+          "code": 11,
+          "url": 5,
+          "number": 4,
+          "natural": 16
         }
       }
     ],
@@ -1316,13 +1652,13 @@ export const DATA = {
       {
         "app": "com.tinyspeck.slackmacgap",
         "type": "natural",
-        "text": "明日の定例は 14:00 からに変更になりました。会議室は変わりません。",
+        "text": "Tomorrow's standup moves to 2:00 PM. Same room.",
         "at": "2026-12-07T01:18:00.000Z"
       },
       {
         "app": "com.tinyspeck.slackmacgap",
         "type": "natural",
-        "text": "レビューありがとうございます。指摘の 2 点、直しておきました。",
+        "text": "Thanks for the review. Fixed both points — please take another look.",
         "at": "2026-12-07T00:31:00.000Z"
       },
       {
@@ -1334,25 +1670,25 @@ export const DATA = {
       {
         "app": "com.apple.mail",
         "type": "natural",
-        "text": "お世話になっております。先日いただいた件、来週中にお返事いたします。",
+        "text": "Thanks for reaching out. I'll get back to you on this by the end of next week.",
         "at": "2026-12-06T22:57:00.000Z"
       },
       {
         "app": "com.apple.mail",
         "type": "natural",
-        "text": "資料を確かに受け取りました。ありがとうございます。",
+        "text": "Got the files — thank you.",
         "at": "2026-12-06T22:10:00.000Z"
       },
       {
         "app": "com.apple.Notes",
         "type": "natural",
-        "text": "取材メモ: 導入の決め手は「設定を触らずに済むこと」だった。既定値の設計が効いている。",
+        "text": "Interview note: the deciding factor was \"no settings to touch.\" Good defaults are doing the work.",
         "at": "2026-12-06T21:23:00.000Z"
       },
       {
         "app": "com.apple.Notes",
         "type": "natural",
-        "text": "Q3 の目標: 既存機能の完成度を上げる。新規機能は 1 つに絞る。",
+        "text": "Q3 goal: polish what we have. Ship exactly one new feature.",
         "at": "2026-12-05T20:36:00.000Z"
       },
       {
@@ -1364,7 +1700,7 @@ export const DATA = {
       {
         "app": "notion.id",
         "type": "natural",
-        "text": "リリース前の残タスク: 審査ノートの更新、スクリーンショット差し替え、告知文の下書き。",
+        "text": "Before release: update the review notes, replace the screenshots, draft the announcement.",
         "at": "2026-12-05T19:02:00.000Z"
       },
       {
@@ -1394,7 +1730,7 @@ export const DATA = {
       {
         "app": "com.google.Chrome",
         "type": "natural",
-        "text": "クリップボード マネージャー macOS 比較",
+        "text": "clipboard manager macOS comparison",
         "at": "2026-12-04T15:07:00.000Z"
       }
     ],
@@ -1470,7 +1806,21 @@ export const DATA = {
       "%lld characters#one": "1 character",
       "Copy Text": "Copy Text",
       "Recording": "Recording",
-      "Select a Result to View Details": "Select a Result to View Details"
+      "Select a Result to View Details": "Select a Result to View Details",
+      "Copy & Switch Back as Plain Text": "Copy & Switch Back as Plain Text",
+      "Paste as Plain Text": "Paste as Plain Text",
+      "Save to Saved Items": "Save to Saved Items",
+      "Undo: %@": "Undo: %@",
+      "Today’s Report": "Today’s Report",
+      "Last 4 Weeks Report": "Last 4 Weeks Report",
+      "This Month’s Report": "This Month’s Report",
+      "This Year’s Report": "This Year’s Report",
+      "(Today)": "(Today)",
+      "(Last 28 Days)": "(Last 28 Days)",
+      "Pastes": "Pastes",
+      "Current Period Pastes by Type": "Current Period Pastes by Type",
+      "Hourly Heatmap (Paste)": "Hourly Heatmap (Paste)",
+      "Other": "Other"
     }
   }
 };
