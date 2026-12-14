@@ -52,6 +52,8 @@ const UI_KEYS = [
   "Copy & Switch Back as Plain Text", "Paste as Plain Text", "Save to Saved Items",
   // ⌘Z の取り消しの HUD (AppCoordinator.swift:1561-1565 の "Undo: \(label)"、label は "Delete")
   "Undo: %@",
+  // App Store 版の ↵ (コピーして戻る) の HUD (AppCoordinator.swift finishReuse の .copyAndReturn、CopyFeedbackCopy.reuseDegradedMessage)
+  "Copied (⌘V to paste)",
   // レポートの期間 (ReportPageView.swift:54-119) とフル版の集計 (ReportView.swift:59-73,117-127)、内訳の「その他」
   "Today’s Report", "Last 4 Weeks Report", "This Month’s Report", "This Year’s Report", "(Today)", "(Last 28 Days)",
   "Pastes", "Current Period Pastes by Type", "Hourly Heatmap (Paste)", "Other",

@@ -9,6 +9,7 @@ import { STAGE_TEXT } from "../../assets/lp/hero/desktop.js";
 import { QUERY } from "../../assets/lp/hero/script-mas.js";
 import { DATA } from "../../assets/lp/app/data.js";
 import { visibleRows, searchSections } from "../../assets/lp/app/model.js";
+import { hudText } from "../../assets/lp/app/hud.js";
 
 const resolve = () => null;   // 全部 track。測れない = guess の点
 
@@ -336,4 +337,27 @@ test("ループ: 終わりは最後の章、0 秒に戻ると 1 章目の初め�
   assert.equal(zero.main.page, "clipboard");
   assert.equal(zero.editor.text, data.text.draft);
   assert.deepEqual(viewAtFeaturesMas({ t: 0, typed: {}, scene: null }, null, data), zero);
+});
+
+// M4: App Store 版の ↵ (と 1.3 の番号キー) は「コピーして直前のアプリへ戻る」だけ (AutoPasteDecision .copyAndReturn)。
+// アプリはそのとき「Copied (⌘V to paste)」の HUD を 2.2 秒出す (AppCoordinator.swift finishReuse、CopyFeedbackCopy.reuseDegradedMessage、
+// hudDisplayDuration)。HUD は統合窓のカードの下 (ClipPageView.swift の overlay(alignment: .bottom)) に出る
+test("App Store 版: ↵ (1.3 の後は 2) を押した 0.15 秒後から 2.2 秒、統合窓に「Copied (⌘V to paste)」の HUD", () => {
+  for (const has13 of [false, true]) {
+    for (const lang of ["ja", "en"]) {
+      const { at, sp } = setup(lang, { has13 });
+      for (const key of ["key-enter-history", "key-enter-picker"]) {
+        const [t0] = sp(key);
+        assert.equal(at(t0 + 0.1).main.hud, null, `${lang}/${has13}/${key}: 押す前`);
+        assert.equal(at(t0 + 0.2).main.hud, "copied-return", `${lang}/${has13}/${key}: 押した後`);
+        assert.equal(at(t0 + 0.15 + 2.15).main.hud, "copied-return", `${lang}/${has13}/${key}: 2.2 秒の終わり際`);
+        assert.equal(at(t0 + 0.15 + 2.25).main.hud, null, `${lang}/${has13}/${key}: 2.2 秒の後`);
+      }
+    }
+  }
+});
+
+test("HUD の文言はアプリの訳そのまま (Localizable.xcstrings の Copied (⌘V to paste))", () => {
+  assert.equal(hudText(DATA.ja.ui, "copied-return"), "コピーしました (⌘V で貼り付けてください)");
+  assert.equal(hudText(DATA.en.ui, "copied-return"), "Copied (⌘V to paste)");
 });

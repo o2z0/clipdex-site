@@ -204,3 +204,10 @@ test("ループ: 終わりはペースト記録、0 秒で 1 章目の初めの�
   assert.equal(zero.main.page, "clipboard");
   assert.deepEqual(viewAtFeaturesFull({ t: 0, typed: {}, scene: null }, null, data), zero);
 });
+
+test("フル版は ↵ でそのまま貼られる (自動ペースト): 「Copied (⌘V to paste)」の HUD はどの時刻にも出ない", () => {
+  for (const lang of ["ja", "en"]) {
+    const { at, plan } = setup(lang);
+    for (let t = 0; t <= plan.duration; t += 0.05) assert.notEqual(at(t).main.hud, "copied-return", `${lang} t=${t.toFixed(2)}`);
+  }
+});

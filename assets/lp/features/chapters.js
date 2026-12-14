@@ -118,6 +118,10 @@ function keysAt(ctx, table) {
 
 const fieldValue = (lang, key) => fieldsFor(STAGE_TEXT[lang], "full").find((f) => f.key === key).value;
 const safari = (text, now) => ({ app: "com.apple.Safari", text, at: now });
+// HUD を出している長さ (AppCoordinator.swift:116 hudDisplayDuration)。キーを押してから 0.15 秒後に出る (after と同じ)
+const HUD_SECONDS = 2.2;
+// HUD を出している間か: 区間 r の頭 + 0.15 秒から HUD_SECONDS の間
+const hudShown = (t, r) => !!r && t >= r[0] + 0.15 && t < r[0] + 0.15 + HUD_SECONDS;
 
 // ---------------------------------------------------------------- 1. 履歴 / 選ぶだけで貼り付け
 // 統合窓を正面に、履歴の 2 行を 古い → 新しい の順に ⌘クリック → ⌘ を離して ↵。
@@ -168,6 +172,8 @@ export const history = {
     const joined = selectTwoView(ctx, v, "h");
     const back = after(ctx.t, ctx.span("key-enter-history"), 0.15);
     if (back) { v.front = "editor"; v.second = "main"; }
+    // ↵ = コピーして戻るだけなので、アプリは「Copied (⌘V to paste)」の HUD を出す (hud.js)
+    if (hudShown(ctx.t, ctx.span("key-enter-history"))) v.main.hud = "copied-return";
     if (after(ctx.t, ctx.span("key-paste-history"), 0.15)) v.editor.text += joined;
     v.keys = keysAt(ctx, { "key-enter-history": "↵", "key-paste-history": "⌘V" }) ?? v.keys;
   },
@@ -199,7 +205,6 @@ export const autopaste = {
 // 選択は ID で持つので、戻したあとも移った先の行のまま (ClipPageView.swift:14,842-849)
 const SAVED_FROM = 11;              // DATA[lang].clips[11] = メールの文 (定型文に向く)。一覧の外の行なので、コピーし直して先頭に出す
 const DELETE_ROW = 3;               // すべてのタブで消す行 (画像の素材 car-002)
-const HUD_SECONDS = 2.2;
 
 export const registered = {
   id: "registered",
@@ -265,7 +270,7 @@ export const registered = {
         if (undone) {
           v.main.removed = [];
           v.main.selected = [rows.findIndex((r) => r.key === nextKey)];
-          if (t < span("key-undo")[0] + 0.15 + HUD_SECONDS) v.main.hud = "undo-delete";
+          if (hudShown(t, span("key-undo"))) v.main.hud = "undo-delete";
         }
       }
     }
@@ -417,6 +422,8 @@ export const picker = {
     }
     const second = visibleRows(ctx.D, { tab: "g0" })[PICK].sub;
     if (autoPaste ? returned : after(t, span("key-paste-picker"), 0.15)) v.editor.text += second;
+    // App Store 版: ↵ (1.3 の後は番号キー) はコピーして戻るだけ → 統合窓に「Copied (⌘V to paste)」の HUD (hud.js)
+    if (!autoPaste && hudShown(t, span(pick))) v.main.hud = "copied-return";
     v.keys = keysAt(ctx, {
       "key-summon-picker": "⇧⌘V", "key-tab-all": "→", "key-tab-g0": "→",
       [pick]: numberKeys ? String(PICK + 1) : "↵", "key-paste-picker": "⌘V",
