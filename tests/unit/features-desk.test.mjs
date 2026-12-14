@@ -1,7 +1,8 @@
 // FEATURES の偽デスクトップに足した部品 (DOM を使わない部分: 文言表・配置・純関数)。DOM の要る検査は probe で
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STAGE_TEXT, LAYOUT, SPACE } from "../../assets/lp/hero/desktop.js";
+import { STAGE_TEXT, LAYOUT, SPACE, KEY_GLYPHS } from "../../assets/lp/hero/desktop.js";
+import { readFileSync } from "node:fs";
 import { lerpPoint, formView, collectedCount } from "../../assets/lp/hero/features-desk.js";
 import { stackLines } from "../../assets/lp/app/stack-panel.js";
 import { DATA } from "../../assets/lp/app/data.js";
@@ -66,4 +67,23 @@ test("stackLines: 集める最中は空でも「コピーすると積まれま�
     // 選んで積む: 貼る前は状態の行なし (これまでどおり)
     assert.equal(stackLines(ui, { items: ["x", "y"], next: 0, collecting: false }).status, null);
   }
+});
+
+// キーキャップに出す字のうち英数字以外は、組んだ時点で一度組んでおく (desktop.js の KEY_GLYPHS)。
+// 「↵」のように system-ui に無い字は初めて組むときだけ約 38ms かかり、再生中だとコマが落ちる (2026-12-15)。
+// 台本の表に字を足したら KEY_GLYPHS にも足す
+test("KEY_GLYPHS は台本のキーキャップに出る英数字以外の字を全部含む", () => {
+  const src = (f) => readFileSync(new URL(`../../assets/lp/${f}`, import.meta.url), "utf8");
+  const blocks = [
+    ...[...src("features/chapters.js").matchAll(/keysAt\(ctx, \{([\s\S]*?)\}\)/g)].map((m) => m[1]),
+    ...[...src("features/chapters.js").matchAll(/v\.keys = ("[^"]*")/g)].map((m) => m[1]),
+    ...["hero/script-mas.js", "hero/script-full.js"].map((f) => src(f).match(/const KEY = \{([\s\S]*?)\};/)[1]),
+  ];
+  assert.ok(blocks.length >= 8, `表が見つからない (${blocks.length})`);
+  const used = new Set();
+  for (const b of blocks) for (const [, value] of b.matchAll(/:\s*"([^"]*)"/g)) for (const ch of value) if (ch.charCodeAt(0) > 127) used.add(ch);
+  for (const b of blocks) for (const [, value] of b.matchAll(/^"([^"]*)"$/g)) for (const ch of value) if (ch.charCodeAt(0) > 127) used.add(ch);
+  assert.ok(used.has("↵"), "↵ を拾えていない (抽出が壊れている)");
+  const missing = [...used].filter((ch) => !KEY_GLYPHS.includes(ch));
+  assert.deepEqual(missing, [], `KEY_GLYPHS に無い字: ${missing.join(" ")}`);
 });

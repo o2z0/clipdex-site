@@ -82,6 +82,8 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), inset 0 -2px 0 rgb(0 0 0 / .45), 0 10px 28px rgb(0 0 0 / .5);
   font-size: 24px; font-weight: 500; color: #f2f2f2;
 }
+/* キーの字を組んだ時点で組んでおくだけの見えない字 (desktop.js の KEY_GLYPHS)。大きさと太さはキーキャップと同じ */
+.desk-warm { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: nowrap; font-size: 24px; font-weight: 500; }
 .desk-picker { z-index: 20; }
 
 /* ---- 入口の figure.window に組んだとき (hero.js) ---- */

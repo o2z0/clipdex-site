@@ -1088,8 +1088,9 @@ async function featuresFrames(base, path) {
     if (!(t1 > t0 + 3)) failures.push(`4 秒の間に再生が進んでいない ${t0} → ${t1} (検査が空振り)`);
     if (stats.frames < 100) failures.push(`frames=${stats.frames}`);
     if (stats.p95 > 17.0) failures.push(`p95=${stats.p95.toFixed(2)}ms`);
-    // 25ms 超えは入口の frames と同じ許容 (3 まで)。1 回目の 3.49 秒目に 50ms の刻みが 1 回出る (一度きり、報告済み)
-    if (stats.over25 > 3) failures.push(`over25=${stats.over25}`);
+    // 25ms 超えは 0 (入口の frames より厳しい)。以前は 1 周目の 3.49 秒目に 1 回出ていた = 「↵」を初めて組むときの
+    // フォントの代替探し (約 38ms)。desktop.js が組んだ時点でキーの字を隠れた所で組んでおくので、再生中には起きない
+    if (stats.over25 > 0) failures.push(`over25=${stats.over25}`);
     if (longTasks > 0) failures.push(`longTasks=${longTasks}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
