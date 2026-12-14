@@ -23,13 +23,14 @@ export function mountStackPanel(parent, { lang = "ja", theme = "dark" } = {}) {
   root.append(el("div", "cdx-stack-close"), head, el("div", "cdx-stack-rule"), list, el("div", "cdx-stack-rule"), foot);
   parent.append(root);
 
-  // view = { items: string[], next: number, collecting: boolean }
+  // view = { items: string[], next: number, collecting?: boolean }
   function update(view) {
     const rest = view.items.slice(view.next);
+    const lines = stackLines(ui, view);
     count.textContent = String(rest.length);
     list.replaceChildren();
     if (!rest.length) {
-      list.append(el("div", "cdx-stack-empty", { text: ui["All items pasted"] }));
+      list.append(el("div", "cdx-stack-empty", { text: lines.empty }));
     } else {
       rest.forEach((item, i) => {
         const row = el("div", "cdx-stack-row", { "data-next": String(i === 0) });
@@ -37,16 +38,28 @@ export function mountStackPanel(parent, { lang = "ja", theme = "dark" } = {}) {
         list.append(row);
       });
     }
-    // 状態の行: 1 件でも貼ったら「次: … · 残り N」、貼り終えたら「すべて貼り付けました」(PasteStackController.swift:236-253)
     status.replaceChildren();
-    if (view.next > 0) {
-      const line = rest.length
-        ? ui["Next: %@ · %lld left"].replace("%@", rest[0]).replace("%lld", String(rest.length))
-        : ui["All items pasted"];
-      status.append(text(line));
-    }
+    if (lines.status) status.append(text(lines.status));
     root.dataset.scene = `stack:${view.next}/${view.items.length}`;
   }
 
   return { el: root, update };
+}
+
+// 空の一覧の文言と下の状態の行 (DOM に依らない。view.collecting = 集めて積む)。
+//   選んで積む: 1 件でも貼ったら「次: … · 残り N」、貼り終えたら「すべて貼り付けました」(PasteStackController.swift:236-253)
+//   集めて積む: 積んだ時点で先頭が pasteboard に載るので貼る前から「次: …」、尽きたら完了にせず「コピーすると積まれます」
+//   (PasteStackPanelView.swift:49-51、PasteStackController.swift:89-99,183,214)
+export function stackLines(ui, view) {
+  const rest = view.items.slice(view.next);
+  const waiting = ui["Copy items to add them"];
+  const nextLine = () => ui["Next: %@ · %lld left"].replace("%@", rest[0]).replace("%lld", String(rest.length));
+  if (view.collecting) {
+    return rest.length ? { empty: null, status: nextLine() } : { empty: waiting, status: waiting };
+  }
+  const done = ui["All items pasted"];
+  return {
+    empty: rest.length ? null : done,
+    status: view.next > 0 ? (rest.length ? nextLine() : done) : null,
+  };
 }

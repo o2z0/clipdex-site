@@ -43,6 +43,8 @@ const UI_KEYS = [
   "Paste", "Delete", "Tabs",
   // Paste Stack のパネル (PasteStackPanelView.swift / PasteStackCopy.swift)
   "Paste Stack", "Reverse order", "All items pasted", "Next: %@ · %lld left",
+  // 集めて積むの待ち表示 (PasteStackCopy.collectingEmpty、PasteStackPanelView.swift:51)
+  "Copy items to add them",
   // ペースト記録のページ (MainPage.swift / ArchiveFilterBar.swift / ArchiveDetailPanel.swift / RecordingStatus.swift)
   "Paste Records", "All Time", "Code", "Number", "Natural Language", "All %lld Items", "%lld characters", "Copy Text", "Recording",
   "Select a Result to View Details",

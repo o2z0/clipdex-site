@@ -1,7 +1,7 @@
 // 入口の実演の舞台 = 偽デスクトップ。ブラウザ・エディタ・ClipDex の統合窓・ピッカー・押したキーを 1280×720 の空間に並べる。
 // mount で骨組みを作り、update(view) で描き直すだけ。時計は持たない (t 秒目の view は台本の viewAt が決める)。
 // 出ていない部品も DOM には置いたまま visibility: hidden で隠す (display: none だと puppet が測れない)。
-import { el, text, mountMainWindow } from "../app/main-window.js";
+import { el, text, mountMainWindow, icon } from "../app/main-window.js";
 import { mountPicker } from "../app/picker.js";
 import { mountStackPanel } from "../app/stack-panel.js";
 import { badgeFor } from "../demo/edition.js";
@@ -25,6 +25,15 @@ export const STAGE_TEXT = {
     doc: "お知らせ.txt",
     edited: "編集済み",
     draft: "今週のお知らせ\n\n",
+    // FEATURES の舞台 (xcstrings に無い macOS の Finder と、架空のページの語)。Finder は「画像を渡す」先
+    finder: { title: "ダウンロード", sub: "項目なし" },
+    // Paste Stack の貼り先 = 架空の「メモを追加」ページ。欄は 3 つ (タイトル / メモ / 参考 URL)
+    form: {
+      url: "notes.example/new",
+      title: "メモを追加",
+      fields: [{ label: "タイトル" }, { label: "メモ" }, { label: "参考 URL" }],
+      submit: "追加",
+    },
   },
   en: {
     url: "notes.example/releases",
@@ -39,6 +48,13 @@ export const STAGE_TEXT = {
     doc: "Announcement.txt",
     edited: "Edited",
     draft: "This week's news\n\n",
+    finder: { title: "Downloads", sub: "No items" },
+    form: {
+      url: "notes.example/new",
+      title: "Add Note",
+      fields: [{ label: "Title" }, { label: "Note" }, { label: "Reference URL" }],
+      submit: "Add",
+    },
   },
 };
 
@@ -59,12 +75,16 @@ export const LAYOUT = {
   // Paste Stack のパネル (フル版)。実物はカーソルの左下 (右上の角 = カーソル − 8、PasteStackPanel.swift:63-68)。
   // ⇧↵ を押すときのカーソル (ピッカーの 3 行目) の左下に固定で置く。縮尺はピッカーと同じ
   stack: { x: 700, y: 300, scale: 0.62 },
+  // FEATURES だけの部品 (features: true)。Finder は右下 (画像のドロップ先)、フォームはブラウザと同じ場所 (Paste Stack の貼り先)
+  finder: { x: 676, y: 400, w: 540, h: 290 },
+  form: { x: 40, y: 44, w: 600, h: 480 },
 };
 
 // 窓はブラウザ・エディタ風 (ツールバー・アドレス欄・書類名。線画は自作でロゴは出さない)。無名の窓の案は Masa の確認で外した (2026-12-11)
 // badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 の公開まで出さない)。スクショは true を渡して常に 1.3 の絵にする
 // tier: 統合窓の上限の帯の tier ("free" | "pro")。入口は Free、FEATURES は Pro を渡す (main-window.js の mountMainWindow)
-export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition), tier = "free" } = {}) {
+// features: FEATURES の舞台。Finder・フォーム・ドラッグの影を DOM に足す。入口 (既定 false) は DOM が 1 つも増えない
+export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition), tier = "free", features = false } = {}) {
   const t = STAGE_TEXT[lang];
   const desk = el("div", "desk", { "data-edition": edition, lang });
   desk.style.width = `${SPACE.width}px`;
@@ -132,10 +152,13 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
     stack = mountStackPanel(stackHost, { lang, theme: "dark" });
   }
 
+  // FEATURES の部品 (features: true のときだけ)
+  const extra = features ? mountFeatureParts(t, place, lights) : null;
+
   // 押したキー (画面の下中央にキーキャップ)
   const keys = el("div", "desk-keys", { "aria-hidden": "true" });
 
-  desk.append(browser, editor, mainHost, pickerHost, ...(stackHost ? [stackHost] : []), keys);
+  desk.append(browser, editor, mainHost, pickerHost, ...(stackHost ? [stackHost] : []), ...(extra ? extra.nodes : []), keys);
   root.append(desk);
 
   // 統合窓の置き場だけを合わせる (puppet の beforeFrame から: 中の的を測る前に窓の位置を t に合わせる)
@@ -194,6 +217,9 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
       if (view.stack) stack.update(view.stack);
     }
 
+    // Finder・フォーム・ドラッグの影 (FEATURES)
+    if (extra) extra.update(view);
+
     // キー
     keys.replaceChildren();
     keys.style.visibility = view.keys ? "visible" : "hidden";
@@ -203,7 +229,96 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
     desk.dataset.scene = view.scene ?? front;
   }
 
-  return { el: desk, parts: { browser, editor, main: mainHost, picker: pickerHost, stack: stackHost }, update, setMainZoom };
+  return {
+    el: desk,
+    parts: { browser, editor, main: mainHost, picker: pickerHost, stack: stackHost, finder: extra?.finder ?? null, form: extra?.form ?? null, ghost: extra?.ghost ?? null },
+    update,
+    setMainZoom,
+  };
+}
+
+// FEATURES の部品。Finder (画像のドロップ先・実物は macOS の窓なので目で寄せたダーク)、
+// 「メモを追加」のフォーム (Paste Stack の貼り先)、ドラッグ中の行の影。update(view) の finder / form / drag を描く
+//   view.finder: { files: [{ name, thumb }], highlight } | null  — highlight = 選択色にするファイル名
+//   view.form:   { values: [s, s, s], focus: 0 | 1 | 2 | null } | null
+//   view.drag:   { kind: "text" | "image", label, thumb?, x, y } | null  — x, y は space の px (カーソル位置)
+function mountFeatureParts(t, place, lights) {
+  const thumbSrc = (thumb) => icon(thumb.replace(/\.png$/, ""));
+
+  // Finder: タイトルバー + 中身。中身全体が置き場の的 (finder-drop)
+  const finder = el("div", "desk-win desk-finder", { "data-demo": "finder" });
+  place(finder, LAYOUT.finder);
+  const fbar = el("div", "desk-bar desk-bar--slim");
+  const ftitle = el("div", "desk-doc");
+  ftitle.append(svg("folder"), el("span", "desk-doc-name", { text: t.finder.title }));
+  fbar.append(lights(), ftitle);
+  const drop = el("div", "desk-finder-body", { "data-demo": "finder-drop" });
+  finder.append(fbar, drop);
+
+  // フォーム: ブラウザの窓の作りに寄せる。欄 3 つが貼り先 (form-0〜2)
+  const form = el("div", "desk-win desk-form", { "data-demo": "form" });
+  place(form, LAYOUT.form);
+  const bbar = el("div", "desk-bar");
+  const addr = el("div", "desk-addr");
+  addr.append(svg("lock"), el("span", "", { text: t.form.url }));
+  bbar.append(lights(), svg("sidebar"), el("span", "desk-gap"), svg("back"), svg("forward"), addr, svg("share"), svg("plus"), svg("tabs"));
+  const fpage = el("div", "desk-page");
+  fpage.append(el("div", "desk-page-title", { text: t.form.title }));
+  const fcard = el("div", "desk-card");
+  const inputs = t.form.fields.map((f, i) => {
+    const row = el("div", "desk-field");
+    const input = el("div", "desk-input", { "data-demo": `form-${i}` });
+    row.append(el("div", "desk-field-label", { text: f.label }), input);
+    fcard.append(row);
+    return input;
+  });
+  fpage.append(fcard, el("div", "desk-submit", { text: t.form.submit }));
+  form.append(bbar, fpage);
+
+  // ドラッグの影: 画像 = サムネ、テキスト = 行の文字の札。カーソルの右下に添える
+  const ghost = el("div", "desk-ghost", { "aria-hidden": "true" });
+  const ghostImg = el("img", "desk-ghost-thumb", { alt: "", draggable: "false" });
+  const ghostLabel = el("span", "desk-ghost-label");
+  ghost.append(ghostImg, ghostLabel);
+
+  // 同じ見た目のときは描き直さない (update は毎フレーム呼ばれる)
+  let finderSig = "", formSig = "";
+  function update(view) {
+    const f = view.finder;
+    finder.style.visibility = f ? "visible" : "hidden";
+    const fsig = JSON.stringify(f);
+    if (f && fsig !== finderSig) {
+      drop.replaceChildren();
+      if (!f.files.length) drop.append(el("div", "desk-finder-empty", { text: t.finder.sub }));
+      for (const file of f.files) {
+        const item = el("div", "desk-finder-file", { "data-selected": String(file.name === f.highlight) });
+        item.append(el("img", "desk-finder-thumb", { src: thumbSrc(file.thumb), alt: "", draggable: "false" }), el("span", "desk-finder-name", { text: file.name }));
+        drop.append(item);
+      }
+    }
+    finderSig = fsig;
+
+    const fm = view.form;
+    form.style.visibility = fm ? "visible" : "hidden";
+    const msig = JSON.stringify(fm);
+    if (fm && msig !== formSig) {
+      inputs.forEach((input, i) => {
+        input.dataset.focus = String(fm.focus === i);
+        input.replaceChildren(text(fm.values[i] ?? ""));
+      });
+    }
+    formSig = msig;
+
+    const d = view.drag;
+    ghost.style.visibility = d ? "visible" : "hidden";
+    if (d) {
+      ghost.dataset.kind = d.kind;
+      ghost.style.transform = `translate(${d.x + 10}px, ${d.y + 10}px)`;
+      if (d.kind === "image" && d.thumb) ghostImg.src = thumbSrc(d.thumb);
+      ghostLabel.textContent = d.kind === "text" ? d.label : "";
+    }
+  }
+  return { nodes: [finder, form, ghost], finder, form, ghost, update };
 }
 
 // "⇧⌘V" → ["⇧", "⌘", "V"]。"Enter" のような語はそのまま 1 つ
@@ -226,6 +341,7 @@ const PATHS = {
   plus: '<path d="M10 4v12M4 10h12"/>',
   tabs: '<rect x="2.5" y="6" width="11" height="11" rx="2"/><path d="M6.5 6V4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H13.5"/>',
   doc: '<path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11.5 2.5V6H15"/>',
+  folder: '<path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.5l1.5 2h6a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z"/>',
 };
 function svg(name) {
   const span = el("span", `desk-icon desk-icon--${name}`, { "aria-hidden": "true" });

@@ -107,3 +107,30 @@
   .entry:has([data-hero]) .entry__content { padding-bottom: 92px; }   /* 下の余白 32 + 時間軸 60 (絶対配置なので場所を取らない) */
 }
 .desk-stack { z-index: 21; }
+
+/* ---- FEATURES だけの部品 (desktop.js の features: true)。Finder は macOS の窓を目で寄せたダーク (照合しない) ---- */
+.desk-finder, .desk-form { z-index: 12; }
+.desk-finder-body {
+  flex: 1; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 14px;
+  padding: 18px 20px; background: #1e1e1e; position: relative;
+}
+.desk-finder-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #7c7c7c; }
+.desk-finder-file { width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.desk-finder-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1); }
+.desk-finder-name { max-width: 100%; padding: 1px 6px; border-radius: 5px; font-size: 12px; line-height: 16px; color: #ececec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-finder-file[data-selected="true"] .desk-finder-name { background: #3f6aa6; color: #fff; }
+.desk-finder-file[data-selected="true"] .desk-finder-thumb { box-shadow: 0 0 0 2px #3f6aa6; }
+/* フォーム: 入力欄 3 つ。フォーカスは青い縁 */
+.desk-input {
+  min-height: 34px; padding: 6px 12px; box-sizing: border-box; border-radius: 8px;
+  background: #242424; box-shadow: inset 0 0 0 1px #3a3a3a;
+  font-size: 15px; line-height: 22px; white-space: pre-wrap;
+}
+.desk-input[data-focus="true"] { box-shadow: inset 0 0 0 2px #3f7fe0; }
+.desk-submit { margin-top: 18px; width: fit-content; padding: 6px 22px; border-radius: 8px; background: #3f6aa6; font-size: 14px; color: #fff; }
+/* ドラッグの影: カーソルの右下。半透明 (実物の NSDraggingItem に寄せる) */
+.desk-ghost { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; opacity: .9; }
+.desk-ghost-thumb { display: none; width: 64px; height: 64px; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 22px rgb(0 0 0 / .5); }
+.desk-ghost[data-kind="image"] .desk-ghost-thumb { display: block; }
+.desk-ghost-label { display: none; max-width: 240px; padding: 5px 12px; border-radius: 8px; background: rgb(58 58 60 / .95); box-shadow: 0 8px 22px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .14); font-size: 13px; color: #f2f2f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-ghost[data-kind="text"] .desk-ghost-label { display: block; }
