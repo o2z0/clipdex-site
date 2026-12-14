@@ -242,11 +242,14 @@ async function reloadMid(base, path) {
       }
       return [...ids];
     })()`);
-    // 入口はヘッダーの下から始まるので、文書の先頭ではなく入口の先頭から測った 60% の位置へ
+    // 入口はヘッダーの下から始まるので、文書の先頭ではなく入口の先頭から測った、起き上がりの 60% の位置へ。
+    // 起き上がりに使う距離は sticky 1 枚分で、PC は節の残りが止まる区間 (rise.js の travel、Masa 2026-12-14)
     const target = await page.ev(`(() => {
-      const entry = document.querySelector('[data-rise]');
+      const entry = document.querySelector('[data-rise]'), s = entry.querySelector('.entry__sticky');
       const top = entry.getBoundingClientRect().top + scrollY;
-      return top + (entry.offsetHeight - innerHeight) * 0.6;
+      const stickyTop = parseFloat(getComputedStyle(s).top) || 0;
+      const rise = Math.min(entry.offsetHeight - s.offsetHeight - stickyTop, s.offsetHeight + stickyTop);
+      return top + rise * 0.6;
     })()`);
     await page.scrollTo(target, { io: false });
     await sleep(100);
@@ -793,7 +796,26 @@ async function heroRail(base, path) {
     await sleep(600);
     const a = await page.ev(T); await sleep(500); const b = await page.ev(T);
     if (!(b > a)) failures.push(`起き上がっても動かない ${a}→${b}`);
-    const up = await page.ev(`(() => { const e = document.querySelector('[data-rise]'); return e.getBoundingClientRect().top + scrollY + (e.offsetHeight - innerHeight) * 0.7; })()`);
+    // PC は起き上がった後に止まる区間がある (Masa 2026-12-14): 起き上がりに使う距離は sticky 1 枚分 (rise.js の travel)、
+    // 節はそれより画面 1 枚分ほど長い。区間の入口で起き上がり切り、終わりの手前でも窓が画面に貼り付いている
+    // (riseToEnd は節の 1px の境界線の分だけ区間の外に出るので、終わりは 2px 手前で測る)
+    const hold = await page.ev(`(() => {
+      const e = document.querySelector('[data-rise]'), s = e.querySelector('.entry__sticky');
+      const top = parseFloat(getComputedStyle(s).top) || 0;
+      const pinned = e.offsetHeight - s.offsetHeight - top;
+      return { pinned, rise: Math.min(pinned, s.offsetHeight + top), top, start: e.getBoundingClientRect().top + scrollY };
+    })()`);
+    if (!(hold.pinned - hold.rise > hold.rise * 0.8)) failures.push(`止まる区間が短い pinned=${hold.pinned} rise=${hold.rise}`);
+    const HELD = `({ p: Number(document.querySelector('[data-rise]').dataset.riseProgress),
+      risen: document.querySelector('[data-window]').classList.contains('is-risen'),
+      stickyTop: document.querySelector('.entry__sticky').getBoundingClientRect().top })`;
+    for (const [name, y] of [["入口", hold.start + hold.rise], ["終わり", hold.start + hold.pinned - 2]]) {
+      await page.scrollTo(y, { io: false });
+      await sleep(300);
+      const h = await page.ev(HELD);
+      if (h.p !== 1 || !h.risen || Math.abs(h.stickyTop - hold.top) > 1) failures.push(`止まる区間の${name}で起き上がったまま貼り付いていない ${JSON.stringify(h)}`);
+    }
+    const up = hold.start + hold.rise * 0.7;
     await page.scrollTo(up, { io: false });
     await sleep(400);
     const c = await page.ev(T); await sleep(1000); const d = await page.ev(T);

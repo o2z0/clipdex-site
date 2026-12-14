@@ -196,6 +196,11 @@
   padding: 0;
   border-bottom: 1px solid var(--line);
 }
+/* PC は起き上がった後に画面 1 枚分 (100vh) 止まる区間を足す。起き上がりは最初の 100vh で終わり (rise.js)、
+   残りの 100vh は窓が止まったまま実演が流れる (起き上がると同時に流れ出して、実演が見えなかった。Masa 2026-12-14) */
+@media (min-width: 768px) {
+  .entry { height: 300vh; }
+}
 .entry__sticky {
   position: sticky;
   top: 56px;

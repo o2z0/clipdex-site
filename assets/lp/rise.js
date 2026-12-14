@@ -31,8 +31,12 @@ export function createRise(section, { reduced = false, below = 0, onProgress = n
   const measure = () => {
     const area = { width: sticky.clientWidth, height: sticky.clientHeight };
     const size = { width: windowEl.offsetWidth, height: windowEl.offsetHeight };
+    // sticky が効いている距離のうち、起き上がりに使うのは sticky 1 枚分 (= 画面 1 枚分) まで。
+    // 節が高ければ残りは「起き上がったまま止まる区間」になり、実演が画面に残る (Masa 2026-12-14、PC は節を 300vh に)
+    const top = parseFloat(getComputedStyle(sticky).top) || 0;
+    const pinned = section.offsetHeight - sticky.offsetHeight - top;
     geo = {
-      travel: Math.max(1, section.offsetHeight - sticky.offsetHeight - (parseFloat(getComputedStyle(sticky).top) || 0)),
+      travel: Math.max(1, Math.min(pinned, sticky.offsetHeight + top)),
       fit: fitScale(size, area, 32 + below),
       targetShift: area.height / 2 - below / 2 - (windowEl.offsetTop + size.height / 2),
       size,

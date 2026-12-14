@@ -99,7 +99,7 @@
 .hero-timeline.is-shown { opacity: 1; visibility: visible; transition: opacity .25s ease; }
 .hero-timeline .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
 @media (prefers-reduced-motion: reduce) { .hero-timeline { transition: none; } }
-/* reduced: スクロールで起き上がる舞台 (200vh + sticky) をやめ、見出し → 窓 → 時間軸を流れのまま置く。
+/* reduced: スクロールで起き上がる舞台 (200vh、PC は 300vh + sticky) をやめ、見出し → 窓 → 時間軸を流れのまま置く。
    sticky のままだと窓 (縮めない) の下の時間軸が sticky の外 (overflow: hidden) に出て、押せなかった (Astra 2026-12-11) */
 @media (prefers-reduced-motion: reduce) {
   .entry:has([data-hero]) { height: auto; }
