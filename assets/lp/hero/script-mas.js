@@ -2,6 +2,7 @@
 // App Store 版の貼り方は「選ぶ → コピーして直前のアプリに戻る → ⌘V は自分で押す」
 // (ClipDex の AutoPasteDecision.swift:28 の copyAndReturn)。自動ペースト・Paste Stack・ペースト記録は出さない。
 import { progress } from "../puppet/script.js";
+import { after, within, pressed, dragProgress } from "../demo/timing.js";
 
 // カーソルの行き先 (stage = 偽デスクトップの中から引くセレクタ)
 export const TARGET = {
@@ -81,18 +82,6 @@ export function stepsFor(lang) {
 }
 
 const KEY = { "key-copy-name": "⌘C", "key-copy-change": "⌘C", "key-summon": "⇧⌘V", "key-enter": "↵", "key-paste": "⌘V" };
-
-// 区間の始めを過ぎたか (区間が引けないとき = 台本が組まれる前は「まだ」)
-const after = (t, range, lag = 0) => Array.isArray(range) && t >= range[0] + lag;
-const within = (t, range) => Array.isArray(range) && t >= range[0] && t < range[1];
-// click の区間で、押した瞬間 (区間の終わりの 0.22 秒前 = down + up) を過ぎたか
-const pressed = (t, range) => Array.isArray(range) && t >= range[1] - 0.22;
-
-// drag の区間 [始, 終] のうち、押す (0.12) と離す (0.1) を除いた動きの進み
-function dragProgress(t, range) {
-  if (!Array.isArray(range)) return 0;
-  return progress(t, [range[0] + 0.12, range[1] - 0.1]);
-}
 
 // 検索・レポートの場面で統合窓を脇から正面へ寄せる度合い (beforeFrame でも使う: 測る前に窓の位置を合わせる)
 export function mainZoomAt(t, api) {

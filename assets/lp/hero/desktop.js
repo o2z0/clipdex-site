@@ -75,8 +75,9 @@ export const LAYOUT = {
   // Paste Stack のパネル (フル版)。実物はカーソルの左下 (右上の角 = カーソル − 8、PasteStackPanel.swift:63-68)。
   // ⇧↵ を押すときのカーソル (ピッカーの 3 行目) の左下に固定で置く。縮尺はピッカーと同じ
   stack: { x: 700, y: 300, scale: 0.62 },
-  // FEATURES だけの部品 (features: true)。Finder は右下 (画像のドロップ先)、フォームはブラウザと同じ場所 (Paste Stack の貼り先)
-  finder: { x: 676, y: 400, w: 540, h: 290 },
+  // FEATURES だけの部品 (features: true)。Finder は左下 (画像のドロップ先。脇の統合窓 x 588〜 と重ならない)、
+  // フォームはブラウザと同じ場所 (Paste Stack の貼り先)
+  finder: { x: 40, y: 440, w: 520, h: 250 },
   form: { x: 40, y: 44, w: 600, h: 480 },
 };
 
@@ -84,7 +85,8 @@ export const LAYOUT = {
 // badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 の公開まで出さない)。スクショは true を渡して常に 1.3 の絵にする
 // tier: 統合窓の上限の帯の tier ("free" | "pro")。入口は Free、FEATURES は Pro を渡す (main-window.js の mountMainWindow)
 // features: FEATURES の舞台。Finder・フォーム・ドラッグの影を DOM に足す。入口 (既定 false) は DOM が 1 つも増えない
-export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition), tier = "free", features = false } = {}) {
+// daily: 統合窓のレポートの集計 (FEATURES は features/data.js の FEATURE_DAILY を渡す。省略時は app/data.js)
+export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition), tier = "free", features = false, daily = null } = {}) {
   const t = STAGE_TEXT[lang];
   const desk = el("div", "desk", { "data-edition": edition, lang });
   desk.style.width = `${SPACE.width}px`;
@@ -136,7 +138,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
 
   // ClipDex
   const mainHost = el("div", "desk-app desk-main", { "data-demo": "main" });
-  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition, badges, tier });
+  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition, badges, tier, daily });
   const pickerHost = el("div", "desk-app desk-picker", { "data-demo": "picker" });
   place(pickerHost, LAYOUT.picker);
   pickerHost.style.transform = `scale(${LAYOUT.picker.scale})`;
@@ -176,9 +178,14 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
     // 押されないので一番奥。ブラウザが前のときはエディタが次、それ以外 (エディタ・ピッカー・統合窓) はエディタが
     // ブラウザより上 (どの台本もエディタから呼び出す)。以前は統合窓が常にブラウザより上で、エディタを押すと
     // 押していない統合窓までブラウザの上に出ていた (2026-12-11 の絵の確認)。ピッカーとキーは常に最前
+    // view.second (FEATURES): 前の窓のすぐ後ろの窓 (統合窓で ↵ を押してエディタへ戻ったあとも、統合窓をブラウザより上に残す)。
+    // フォーム (FEATURES) はブラウザと同じ場所の別の窓: 前でなくてもブラウザより上 (前の窓より下)
     const base = front === "browser" ? { browser: 3, editor: 2, main: 1 } : { editor: 3, browser: 2, main: 1 };
-    for (const [name, node] of [["browser", browser], ["editor", editor], ["main", mainHost]]) {
-      node.style.zIndex = name === front ? 10 : base[name];
+    base.form = 4;
+    const wins = [["browser", browser], ["editor", editor], ["main", mainHost]];
+    if (extra) wins.push(["form", extra.form]);
+    for (const [name, node] of wins) {
+      node.style.zIndex = name === front ? 10 : name === view.second ? 9 : base[name];
       node.dataset.key = String(name === front || (front === "picker" && name === "editor"));
     }
 

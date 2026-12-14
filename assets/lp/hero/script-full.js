@@ -4,6 +4,7 @@
 //   3. ペースト記録 (貼ったものの記録を検索する)
 // 積む順は「コピーした順」(履歴の表示は新しい順なので反転、PasteStackSelection.swift:6-11)。
 import { progress } from "../puppet/script.js";
+import { after, within, pressed, dragProgress } from "../demo/timing.js";
 import { fieldsFor } from "./desktop.js";
 
 export const TARGET_FULL = {
@@ -100,14 +101,6 @@ const KEY = {
   "key-summon": "⇧⌘V", "key-summon2": "⇧⌘V", "key-enter": "↵", "pick-b": "⇧",
   "key-stack": "⇧↵", "key-paste1": "⌘V", "key-paste2": "⌘V", "key-paste3": "⌘V", "key-esc": "esc",
 };
-
-const after = (t, range, lag = 0) => Array.isArray(range) && t >= range[0] + lag;
-const within = (t, range) => Array.isArray(range) && t >= range[0] && t < range[1];
-const pressed = (t, range) => Array.isArray(range) && t >= range[1] - 0.22;
-function dragProgress(t, range) {
-  if (!Array.isArray(range)) return 0;
-  return progress(t, [range[0] + 0.12, range[1] - 0.1]);
-}
 
 export function mainZoomAtFull(t, api) {
   return progress(t, api?.span("zoom") ?? null);
