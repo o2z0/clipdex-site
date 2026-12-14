@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { featuresConfig, demoLabel, infoState, needsMet } from "../../assets/lp/features/features.js";
+import { featuresConfig, demoLabel, infoState, needsMet, createLiveGate, USER_ANNOUNCE_MS } from "../../assets/lp/features/features.js";
 import { editionFeatures } from "../../assets/lp/demo/edition.js";
 
 const MAS_IDS = ["history", "registered", "drag", "search", "picker", "report"];
@@ -116,3 +116,23 @@ for (const page of PAGES) {
     }
   });
 }
+
+// 説明の欄の読み上げ: 自動で章が替わったときは読まない ("off")。利用者の操作 (章・つまみ・再生) の直後だけ読む ("polite")
+test("createLiveGate: 操作が無ければ off、操作の直後だけ polite、時間が過ぎれば off に戻る", () => {
+  let now = 1000;
+  const gate = createLiveGate({ now: () => now });
+  assert.equal(gate.live(), "off");
+  gate.user();
+  assert.equal(gate.live(), "polite");
+  now += USER_ANNOUNCE_MS;
+  assert.equal(gate.live(), "polite");
+  now += 1;
+  assert.equal(gate.live(), "off");
+  gate.user();
+  now += 10;
+  assert.equal(gate.live(), "polite");
+});
+
+test("createLiveGate: 窓の長さは 1 秒未満 (自動の章替わりを利用者の操作と取り違えない)", () => {
+  assert.ok(USER_ANNOUNCE_MS > 0 && USER_ANNOUNCE_MS < 1000, String(USER_ANNOUNCE_MS));
+});

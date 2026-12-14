@@ -59,6 +59,19 @@ export function needsMet(name, features) {
   return Object.hasOwn(features, name) && features[name] === true;
 }
 
+// 利用者の操作 (章のラベル・つまみ・再生ボタン) からこの時間 (ms) の間に章が替わったら、その章の説明を読み上げる。
+// それ以外 (自動で進んで替わった) は読まない。章を押すと同じ処理の中で替わり、再生は次のフレームで替わるので 1 秒未満で足りる
+export const USER_ANNOUNCE_MS = 600;
+
+/** 説明の欄の aria-live を決める。user() = 利用者が時間軸を操作した、live() = いま章が替わったら "polite" / "off" */
+export function createLiveGate({ now = () => performance.now(), windowMs = USER_ANNOUNCE_MS } = {}) {
+  let until = -Infinity;
+  return {
+    user() { until = now() + windowMs; },
+    live() { return now() <= until ? "polite" : "off"; },
+  };
+}
+
 /**
  * @param section FEATURES の section。中身: div.features__demo[data-features] (> .features__host = 実演を組む所、
  *   img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
@@ -78,10 +91,18 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
   for (const n of needs) n.el.hidden = !needsMet(n.el.dataset.needs, features);
 
   const panels = new Map([...info.querySelectorAll(".pill-body")].map((el) => [el.id, el]));
+  // 読み上げ: 自動で章が替わるたびに読むとうるさいので、利用者が時間軸を操作した直後に替わったときだけ読む。
+  // aria-live は中身を書き換える前に決める (書き換えた時点の値で読むかどうかが決まる)。HTML の "polite" は destroy で戻す
+  const liveWas = info.getAttribute("aria-live");
+  const gate = createLiveGate();
+  const onUser = (e) => { if (e.target instanceof Element && e.target.closest("button, input")) gate.user(); };
+  const USER_EVENTS = ["click", "pointerdown", "input"];
+  for (const type of USER_EVENTS) rail.addEventListener(type, onUser, true);   // 捕捉: 時間軸が飛ぶ・再生する処理より先
   const showInfo = (index) => {
+    info.setAttribute("aria-live", gate.live());
     for (const { id, active } of infoState(chapters, index)) panels.get(id)?.classList.toggle("is-active", active);
   };
-  // 章の知らせは puppet の最初のフレームで来る。それまでも最初の絵 (1 章目) と同じ説明を出しておく
+  // 章の知らせは puppet の最初のフレームで来る。それまでも最初の絵 (1 章目) と同じ説明を出しておく (読まない)
   showInfo(0);
 
   // createDemo は desk を組んだ直後 (同じタスクの中、最初の描画の前) に 1 章目の絵で update する。
@@ -105,6 +126,8 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
     get demo() { return demo; },
     destroy() {
       demo.destroy();
+      for (const type of USER_EVENTS) rail.removeEventListener(type, onUser, true);
+      if (liveWas === null) info.removeAttribute("aria-live"); else info.setAttribute("aria-live", liveWas);
       for (const el of panels.values()) el.classList.remove("is-active");
       for (const n of needs) n.el.hidden = n.hidden;
     },

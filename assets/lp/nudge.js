@@ -8,12 +8,25 @@ export function createFullNudge(el) {
   const entry = document.querySelector(".entry"), band = document.getElementById("full-band");
   const stops = [band, document.getElementById("download"), document.querySelector("footer")].filter(Boolean);
   let closed = false; const visible = new Set();
+  // FEATURES の時間軸が、案内の出る場所 (画面下の真ん中) を通る間も引っ込む (章のラベルを隠さない)。
+  // 案内は引っ込むと下へずれるので、今の矩形ではなく出ているときの場所 (CSS の bottom と大きさ) で比べる。
+  // 余白 RAIL_GAP は × (左上に 7px はみ出す) と影のぶん
+  const rail = document.querySelector(".features__rail");
+  const RAIL_GAP = 10;
+  const overRail = () => {
+    if (!rail) return false;
+    const r = rail.getBoundingClientRect();
+    if (!r.height) return false;
+    const w = el.offsetWidth, h = el.offsetHeight, bottom = parseFloat(getComputedStyle(el).bottom) || 0;
+    const top = innerHeight - bottom - h - RAIL_GAP, left = (innerWidth - w) / 2 - RAIL_GAP;
+    return r.top < innerHeight - bottom + RAIL_GAP && r.bottom > top && r.left < left + w + RAIL_GAP * 2 && r.right > left;
+  };
   const update = () => {
     const past = entry ? entry.getBoundingClientRect().bottom < innerHeight * 0.4 : scrollY > 600;
-    el.classList.toggle("is-on", !closed && past && visible.size === 0);
+    el.classList.toggle("is-on", !closed && past && visible.size === 0 && !overRail());
   };
   const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target); update(); }, { threshold: 0.15 }); stops.forEach((s) => io.observe(s));
-  addEventListener("scroll", update, { passive: true }); update();
+  addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   el.querySelector("button").addEventListener("click", () => { closed = true; update(); });
 
   // ---- 屈折 (Chromium だけの上乗せ) ----
@@ -68,6 +81,7 @@ export function createFullNudge(el) {
     destroy() {
       io.disconnect();
       removeEventListener("scroll", update);
+      removeEventListener("resize", update);
       if (onMove) removeEventListener("pointermove", onMove);
       el.classList.remove("is-on");
       el.hidden = true;

@@ -708,6 +708,82 @@ const FEATURES_STATE = `(() => {
     toggle: rail?.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') ?? null };
 })()`;
 
+// 説明の欄の読み上げ: 自動で章が替わるときは aria-live="off" (読まない)、利用者が章・つまみ・再生で替えたときは "polite"
+const LIVE = `document.querySelector('.features__info').getAttribute('aria-live')`;
+async function featuresLive(base, path) {
+  const chapters = featureChapters(path);
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    const boot = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
+    if (boot.live !== "off") failures.push(`読み込み直後 (自動) の aria-live=${boot.live} 期待=off`);
+    // 章のラベル (利用者) → polite
+    await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[2].click()`);
+    await sleep(150);
+    const byLabel = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
+    if (byLabel.state.info[0] !== chapters[2].info || byLabel.live !== "polite") failures.push(`章のラベル: ${JSON.stringify(byLabel)} 期待 ${chapters[2].info} / polite`);
+    const start2 = byLabel.state.time;
+    // つまみで 3 章目の頭の 1.5 秒前へ → 再生 (どちらも利用者)。そのあと時間で 3 章目に入る = 自動 → off
+    await page.ev(`(async () => {
+      const rail = document.querySelector('.features__rail');
+      const toggle = rail.querySelector('.puppet-timeline__toggle');
+      const scrub = rail.querySelector('.puppet-timeline__scrub');
+      if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+      scrub.value = String(${start2} - 1.5);
+      scrub.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 100));
+      toggle.click();
+      return true;
+    })()`);
+    await sleep(150);
+    const byScrub = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
+    if (byScrub.state.info[0] !== chapters[1].info || byScrub.live !== "polite") failures.push(`つまみ: ${JSON.stringify(byScrub)} 期待 ${chapters[1].info} / polite`);
+    const t0 = Date.now();
+    let auto = null;
+    while (Date.now() - t0 < 3000) {
+      const s = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
+      if (s.state.info[0] === chapters[2].info) { auto = s; break; }
+      await sleep(50);
+    }
+    if (!auto) failures.push(`3 秒以内に自動で ${chapters[2].info} に入らない`);
+    else if (auto.live !== "off") failures.push(`自動の章替わりで aria-live=${auto.live} 期待=off`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 浮かぶ案内 (nudge.js) が FEATURES の時間軸に重ならない: 時間軸が画面下を通る間は引っ込む (PC と 375 幅)
+async function nudgeRail(base, path) {
+  if (!STORE_PAGES.has(path)) return "";
+  const failures = [];
+  for (const [width, height] of [[1440, 900], [375, 812]]) {
+    const result = await visit(base, path, { width, height }, async (page) => {
+      const local = [];
+      const railTop = await page.ev(`document.querySelector('.features__rail').getBoundingClientRect().top + scrollY`);
+      const railH = await page.ev(`document.querySelector('.features__rail').getBoundingClientRect().height`);
+      // 時間軸の下端を画面の下端から 0〜160px の所に置いていく (案内の高さ + 下の余白はおよそ 70px)
+      // -60 = 時間軸がまだ画面の下の外。PC ではここで案内が出ている (= この検査が空振りでない) ことも見る。
+      // 375 幅では時間軸が画面下に来る頃はまだ入口の判定 (入口の下端が画面の 40% より上) を過ぎていないので、元から出ない
+      for (const above of [-60, 0, 20, 40, 60, 80, 100, 130, 160]) {
+        await page.scrollTo(Math.max(0, railTop + railH - height + above), { io: false });
+        await sleep(700);   // 案内の出入りの transition (.55s) が済むまで
+        const s = await page.ev(`(() => {
+          const n = document.getElementById('full-nudge'), r = document.querySelector('.features__rail').getBoundingClientRect();
+          const b = n.getBoundingClientRect(), on = n.classList.contains('is-on') && getComputedStyle(n).visibility === 'visible';
+          const hit = r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+          return { on, hit, rail: [Math.round(r.top), Math.round(r.bottom)], nudge: [Math.round(b.top), Math.round(b.bottom)] };
+        })()`);
+        if (s.on && s.hit) local.push(`${width}px 下から ${above}: 重なる ${JSON.stringify(s)}`);
+        if (above === -60 && width >= 768 && !s.on) local.push(`${width}px 時間軸が画面の外でも案内が出ていない (検査が空振り) ${JSON.stringify(s)}`);
+      }
+      if (page.errors.length) local.push(errorsOf(page));
+      return local.join("; ");
+    });
+    if (result) failures.push(result);
+  }
+  return failures.join("; ");
+}
+
 // 最後の章から 1 章目へ: 止まらずに戻り、説明の欄も 1 章目に戻る (Review Focus 2)
 async function featuresLoop(base, path) {
   const chapters = featureChapters(path);
@@ -822,7 +898,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames, featuresLoop };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, featuresLoop, "features-live": featuresLive };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));
