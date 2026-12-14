@@ -114,14 +114,14 @@ try {
     }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } else if (shot.part === "desk") {
-    mountDesktop(stage, { lang: shot.lang, edition: shot.edition }).update(deskView(shot.lang));
+    mountDesktop(stage, { lang: shot.lang, edition: shot.edition, badges: true }).update(deskView(shot.lang));
   } else if (shot.part === "main") {
-    const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme });
+    const win = mountMainWindow(stage, { lang: shot.lang, theme: shot.theme, badges: true });
     win.update(shot.view);
   } else if (shot.mode === "compose") {
     await compose(stage, shot);
   } else if (shot.part === "picker") {
-    mountPicker(stage, { lang: shot.lang, theme: shot.theme }).update(shot.view);
+    mountPicker(stage, { lang: shot.lang, theme: shot.theme, badges: true }).update(shot.view);
   }
   await document.fonts.ready;
   await Promise.all([...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));

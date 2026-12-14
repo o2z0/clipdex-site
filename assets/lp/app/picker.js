@@ -4,7 +4,7 @@ import { DATA } from "./data.js";
 import { visibleRows } from "./model.js";
 import { el, text, icon, themed, snippetCard, clipCard, formatBytes } from "./main-window.js";
 
-export function mountPicker(parent, { lang = "ja", theme = "dark", edition = "mas" } = {}) {
+export function mountPicker(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true } = {}) {
   const data = DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx cdx-picker", { "data-theme": theme, lang });
@@ -55,7 +55,7 @@ export function mountPicker(parent, { lang = "ja", theme = "dark", edition = "ma
     for (const g of data.groups) tabs.append(chip(g.id, g.name));
     tabs.append(pic("cdx-tab-plus", "plus"));
 
-    const opts = (i) => ({ selected: (view.selected ?? []).includes(i), hover: view.hover === i });
+    const opts = (i) => ({ badge: badges, selected: (view.selected ?? []).includes(i), hover: view.hover === i });
     const list = visibleRows(data, { tab: view.tab, added: view.added ?? [] });
     rows.replaceChildren(...list.slice(0, 4).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, opts(i)) : clipCard(row, i, opts(i)))));
 

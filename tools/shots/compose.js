@@ -75,7 +75,7 @@ function placeWindow(stage, { shot: id, x, y, scale }) {
   shadow.className = "cmp-shadow";
   wrap.append(shadow);
   const mount = shot.part === "picker" ? mountPicker : mountMainWindow;
-  mount(wrap, { lang: shot.lang, theme: shot.theme }).update(shot.view);
+  mount(wrap, { lang: shot.lang, theme: shot.theme, badges: true }).update(shot.view);
   const edge = document.createElement("div");
   edge.className = "cmp-edge";
   wrap.append(edge);

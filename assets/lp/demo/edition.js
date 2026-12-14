@@ -10,3 +10,8 @@ export function editionFeatures(edition, { has13 = MAS_HAS_1_3 } = {}) {
   // 自動ペースト・Paste Stack・ペースト記録は App Store 版には無い (ClipDex DistributionPolicy)
   return { badges: v13, numberKeys: v13, fileDrag: v13, autoPaste: false, stack: false, archive: false };
 }
+
+/** 行の番号バッジ (1〜9) を出すか。App Store 版は 1.3 の公開まで出さない */
+export function badgeFor(edition, { has13 = MAS_HAS_1_3 } = {}) {
+  return editionFeatures(edition, { has13 }).badges;
+}

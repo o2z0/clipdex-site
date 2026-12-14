@@ -4,6 +4,7 @@
 import { el, text, mountMainWindow } from "../app/main-window.js";
 import { mountPicker } from "../app/picker.js";
 import { mountStackPanel } from "../app/stack-panel.js";
+import { badgeFor } from "../demo/edition.js";
 
 export const SPACE = { width: 1280, height: 720 };   // figure.window の 16:9
 
@@ -61,7 +62,8 @@ export const LAYOUT = {
 };
 
 // 窓はブラウザ・エディタ風 (ツールバー・アドレス欄・書類名。線画は自作でロゴは出さない)。無名の窓の案は Masa の確認で外した (2026-12-11)
-export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
+// badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 の公開まで出さない)。スクショは true を渡して常に 1.3 の絵にする
+export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition) } = {}) {
   const t = STAGE_TEXT[lang];
   const desk = el("div", "desk", { "data-edition": edition, lang });
   desk.style.width = `${SPACE.width}px`;
@@ -113,11 +115,11 @@ export function mountDesktop(root, { lang = "ja", edition = "mas" } = {}) {
 
   // ClipDex
   const mainHost = el("div", "desk-app desk-main", { "data-demo": "main" });
-  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition });
+  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition, badges });
   const pickerHost = el("div", "desk-app desk-picker", { "data-demo": "picker" });
   place(pickerHost, LAYOUT.picker);
   pickerHost.style.transform = `scale(${LAYOUT.picker.scale})`;
-  const picker = mountPicker(pickerHost, { lang, theme: "dark", edition });
+  const picker = mountPicker(pickerHost, { lang, theme: "dark", edition, badges });
   picker.update({ tab: "history", selected: [] });   // 隠れている間も行を置いておく (puppet が組み立て時に行を測る)
 
   // Paste Stack のパネル (フル版だけ)

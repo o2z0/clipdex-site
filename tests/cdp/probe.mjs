@@ -866,6 +866,18 @@ async function heroHidden(base, path) {
   });
 }
 
+// 入口の窓の行の番号バッジ: App Store 版のページは 1.3 の公開まで 0 個、フル版は 1 個以上 (同じ部品がスクショでは出す)
+async function heroBadges(base, path) {
+  return visit(base, path, {}, async (page) => {
+    const failures = [];
+    await riseToEnd(page);
+    const n = await page.ev(`document.querySelectorAll('.hero-stage .cdx-badge').length`);
+    if (STORE_PAGES.has(path) ? n !== 0 : n < 1) failures.push(`番号バッジ ${n} 個 (${STORE_PAGES.has(path) ? "App Store 版は 0" : "フル版は 1 以上"})`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
 async function hero(base, path) {
   const expect = HERO[STORE_PAGES.has(path) ? "mas" : "full"];
   const failures = [];
@@ -976,7 +988,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

@@ -151,7 +151,8 @@ export function clipCard(row, index, { badge = true, selected = false, hover = f
 }
 
 // edition: "full" はサイドバーにペースト記録 (クリップボード → ペースト記録 → レポート、MainPage.swift:12) とそのページを足す
-export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas" } = {}) {
+// badges: 行の番号バッジ (1〜9) を出すか。既定は出す (スクショは 1.3 の絵)。ページの入口は版の定数で決めて渡す
+export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true } = {}) {
   const data = DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx", { "data-theme": theme, lang });
@@ -288,7 +289,7 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
     } else {
       const list = visibleRows(data, view);
       // 見えている行だけ描く (リストの高さ 707 − 上 20 を 120 で割って切り上げ = 6)
-      const sel = (i) => ({ selected: (view.selected ?? []).includes(i) });
+      const sel = (i) => ({ badge: badges, selected: (view.selected ?? []).includes(i) });
       rows.replaceChildren(...list.slice(0, 6).map((row, i) => (row.kind === "snippet" ? snippetCard(row, i, sel(i)) : clipCard(row, i, sel(i)))));
     }
     // 一覧は閉じていても中身を作っておき visibility で隠す (台本の的「今日」を測れるように)。作り直すのは token が変わったときだけ
