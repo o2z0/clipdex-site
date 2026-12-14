@@ -32,7 +32,9 @@ html:not(.js) .features__fallback { display: block; width: 100%; height: 100%; o
 html:not(.js) .features__rail { display: none; }
 
 /* 説明: 全部の章を同じ升に重ね、今の章だけ見せる (升の高さ = 一番長い章。章が替わってもページの下が動かない)。
-   見出し (章の名前) は広い幅でも出す: 帯の幅は章の長さに比例するので、短い章 (ドラッグ) は PC でもラベルが省略される */
+   見出し (章の名前) は広い幅でも出す: 帯の幅は章の長さに比例するので、短い章 (ドラッグ) は PC でもラベルが省略される。
+   今の章以外は透明にするだけ (visibility: hidden にしない): 全部の章の説明が読み上げの木に残り、順に読める。
+   章が替わったことの読み上げは features.js が見えない欄 (.features__announce) に書く (利用者が替えたときだけ) */
 .features__info {
   display: grid;
   width: var(--features-w);
@@ -40,7 +42,7 @@ html:not(.js) .features__rail { display: none; }
   color: var(--text-2);
 }
 .features__info .pill-body { grid-area: 1 / 1; max-width: 46em; font-size: 15px; line-height: 1.7; }
-html.js .features__info .pill-body:not(.is-active) { visibility: hidden; }
+html.js .features__info .pill-body:not(.is-active) { opacity: 0; pointer-events: none; }
 .features__name { margin: 0 0 6px; color: var(--text); font-size: 16px; font-weight: 650; }
 .pill-body p { margin: 0; }
 .pill-body .facts { margin-top: 10px; font-size: 14px; line-height: 1.6; }

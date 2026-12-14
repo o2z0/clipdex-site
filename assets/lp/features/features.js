@@ -1,7 +1,7 @@
 // FEATURES の節: 実演 (16:9) → 章の時間軸 → 今の章の説明、を上から並べる。再生は demo/player.js に任せる。
 // 入口と違い、窓は傾かないので最初から作り、最後の章のあと 1 章目に戻って回り続ける (loop)。
 // 画面の外・タブ裏で止まるのは puppet の既定、入口と同時に進まないのは exclusive (main.js が 1 つ作って両方に渡す)。
-// 説明 (pill-body) は HTML に書いてあり、ここでは今の章のものに is-active を付けるだけ。
+// 説明 (pill-body) は HTML に書いてあり、ここでは今の章のものに is-active を付けるだけ (ほかの章は透明なだけで、読み上げでは全部読める)。
 // 版の機能に依る行 (data-needs) は HTML で hidden にしておき、その機能がある版でだけ出す (demo/edition.js の定数 1 つで決まる)
 import { createDemo, chapterIndexAt } from "../demo/player.js";
 import { MAS_HAS_1_3, editionFeatures, badgeFor } from "../demo/edition.js";
@@ -63,7 +63,7 @@ export function needsMet(name, features) {
 // それ以外 (自動で進んで替わった) は読まない。章を押すと同じ処理の中で替わり、再生は次のフレームで替わるので 1 秒未満で足りる
 export const USER_ANNOUNCE_MS = 600;
 
-/** 説明の欄の aria-live を決める。user() = 利用者が時間軸を操作した、live() = いま章が替わったら "polite" / "off" */
+/** 章替わりを読み上げるか。user() = 利用者が時間軸を操作した、live() = いま章が替わったら "polite" (読む) / "off" (読まない) */
 export function createLiveGate({ now = () => performance.now(), windowMs = USER_ANNOUNCE_MS } = {}) {
   let until = -Infinity;
   return {
@@ -112,16 +112,27 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
   for (const n of needs) n.el.hidden = !needsMet(n.el.dataset.needs, features);
 
   const panels = new Map([...info.querySelectorAll(".pill-body")].map((el) => [el.id, el]));
-  // 読み上げ: 自動で章が替わるたびに読むとうるさいので、利用者が時間軸を操作した直後に替わったときだけ読む。
-  // aria-live は中身を書き換える前に決める (書き換えた時点の値で読むかどうかが決まる)。HTML の "polite" は destroy で戻す
+  // 読み上げ: 全部の章の説明は重ねた束 (info) のまま読める (今の章以外は透明なだけ)。章が替わったことは、
+  // 利用者が時間軸を操作した直後に替わったときだけ、見えない欄 (announce、aria-live="polite") にその章の説明を書いて読む。
+  // 自動で章が替わるたびに読むとうるさいので、そのときは書かない。束の aria-live は外す (二重に読まない。destroy で戻す)
   const liveWas = info.getAttribute("aria-live");
+  info.removeAttribute("aria-live");
+  const announce = document.createElement("p");
+  announce.className = "visually-hidden features__announce";
+  announce.setAttribute("aria-live", "polite");
+  info.after(announce);
   const gate = createLiveGate();
   const onUser = (e) => { if (e.target instanceof Element && e.target.closest("button, input")) gate.user(); };
   const USER_EVENTS = ["click", "pointerdown", "input"];
   for (const type of USER_EVENTS) rail.addEventListener(type, onUser, true);   // 捕捉: 時間軸が飛ぶ・再生する処理より先
   const showInfo = (index) => {
-    info.setAttribute("aria-live", gate.live());
-    for (const { id, active } of infoState(chapters, index)) panels.get(id)?.classList.toggle("is-active", active);
+    let current = null;
+    for (const { id, active } of infoState(chapters, index)) {
+      panels.get(id)?.classList.toggle("is-active", active);
+      if (active) current = panels.get(id);
+    }
+    // innerText: 版で出さない行 (data-needs の hidden) を読まない
+    if (current && gate.live() === "polite") announce.textContent = current.innerText.replace(/\s+/g, " ").trim();
   };
   // 章の知らせは puppet の最初のフレームで来る。それまでも最初の絵 (1 章目) と同じ説明を出しておく (読まない)
   showInfo(0);
@@ -161,6 +172,7 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
       rail.removeEventListener("click", onReducedChapter);
       demo.destroy();
       for (const type of USER_EVENTS) rail.removeEventListener(type, onUser, true);
+      announce.remove();
       if (liveWas === null) info.removeAttribute("aria-live"); else info.setAttribute("aria-live", liveWas);
       for (const el of panels.values()) el.classList.remove("is-active");
       for (const n of needs) n.el.hidden = n.hidden;

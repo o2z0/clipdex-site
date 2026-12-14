@@ -710,22 +710,39 @@ const FEATURES_STATE = `(() => {
     toggle: rail?.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') ?? null };
 })()`;
 
-// 説明の欄の読み上げ: 自動で章が替わるときは aria-live="off" (読まない)、利用者が章・つまみ・再生で替えたときは "polite"
-const LIVE = `document.querySelector('.features__info').getAttribute('aria-live')`;
+// 説明の欄の読み上げ (M5): 全部の章の説明が読み上げの木にある (見えているのは今の章だけ)。章が替わったことを読むのは
+// 利用者が章・つまみ・再生で替えたときだけ: 見えない読み上げ用の欄 (.features__announce、aria-live="polite") にその章の説明を書く。
+// 自動で章が替わるときは書かない。重ねた説明の束 (.features__info) 自体は aria-live を持たない (二重に読まない)
+const LIVE = `(() => { const a = document.querySelector('.features__announce');
+  return { info: document.querySelector('.features__info').getAttribute('aria-live'), live: a?.getAttribute('aria-live') ?? null,
+    text: a ? a.textContent.replace(/\\s+/g, ' ').trim() : null }; })()`;
+const panelText = (id) => `document.getElementById(${JSON.stringify(id)}).innerText.replace(/\\s+/g, ' ').trim()`;
 async function featuresLive(base, path) {
   const chapters = featureChapters(path);
   return visit(base, path, { width: 1440, height: 900 }, async (page) => {
     const failures = [];
     await showFeatures(page);
+    // 全部の章の見出しが読み上げの木にある (無視されていない)。今の章以外は透明なだけ
+    await page.send("Accessibility.enable");
+    const ax = await page.send("Accessibility.getFullAXTree");
+    const names = new Set((ax.result?.nodes ?? []).filter((n) => !n.ignored && n.role?.value === "heading").map((n) => n.name?.value));
+    const headings = await page.ev(`[...document.querySelectorAll('.features__info .features__name')].map((h) => h.textContent.trim())`);
+    const missing = headings.filter((h) => !names.has(h));
+    if (headings.length !== chapters.length || missing.length) failures.push(`読み上げの木に無い章の見出し ${JSON.stringify(missing)} (全 ${headings.length})`);
+    const look = await page.ev(`[...document.querySelectorAll('.features__info .pill-body')].map((el) => ({ id: el.id, active: el.classList.contains('is-active'), opacity: getComputedStyle(el).opacity, visibility: getComputedStyle(el).visibility, hidden: el.closest('[aria-hidden="true"]') !== null }))`);
+    for (const l of look) {
+      if (l.visibility !== "visible" || l.hidden) failures.push(`説明 ${l.id} が読み上げの木から外れている ${JSON.stringify(l)}`);
+      if (l.active !== (l.opacity === "1")) failures.push(`説明 ${l.id} の見え方 ${JSON.stringify(l)} (今の章だけ見える)`);
+    }
     const boot = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
-    if (boot.live !== "off") failures.push(`読み込み直後 (自動) の aria-live=${boot.live} 期待=off`);
-    // 章のラベル (利用者) → polite
+    if (boot.live.info !== null || boot.live.live !== "polite" || boot.live.text !== "") failures.push(`読み込み直後 (自動): ${JSON.stringify(boot.live)} 期待 束に aria-live なし / 読み上げ欄 polite・空`);
+    // 章のラベル (利用者) → 読み上げ欄にその章の説明
     await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[2].click()`);
     await sleep(150);
-    const byLabel = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
-    if (byLabel.state.info[0] !== chapters[2].info || byLabel.live !== "polite") failures.push(`章のラベル: ${JSON.stringify(byLabel)} 期待 ${chapters[2].info} / polite`);
+    const byLabel = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE}, want: ${panelText(chapters[2].info)} })`);
+    if (byLabel.state.info[0] !== chapters[2].info || byLabel.live.text !== byLabel.want) failures.push(`章のラベル: ${JSON.stringify({ info: byLabel.state.info, text: byLabel.live.text })} 期待 ${chapters[2].info} の説明`);
     const start2 = byLabel.state.time;
-    // つまみで 3 章目の頭の 1.5 秒前へ → 再生 (どちらも利用者)。そのあと時間で 3 章目に入る = 自動 → off
+    // つまみで 3 章目の頭の 1.5 秒前へ → 再生 (どちらも利用者)。そのあと時間で 3 章目に入る = 自動 → 読み上げ欄は替えない
     await page.ev(`(async () => {
       const rail = document.querySelector('.features__rail');
       const toggle = rail.querySelector('.puppet-timeline__toggle');
@@ -738,8 +755,8 @@ async function featuresLive(base, path) {
       return true;
     })()`);
     await sleep(150);
-    const byScrub = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE} })`);
-    if (byScrub.state.info[0] !== chapters[1].info || byScrub.live !== "polite") failures.push(`つまみ: ${JSON.stringify(byScrub)} 期待 ${chapters[1].info} / polite`);
+    const byScrub = await page.ev(`({ live: ${LIVE}, state: ${FEATURES_STATE}, want: ${panelText(chapters[1].info)} })`);
+    if (byScrub.state.info[0] !== chapters[1].info || byScrub.live.text !== byScrub.want) failures.push(`つまみ: ${JSON.stringify({ info: byScrub.state.info, text: byScrub.live.text })} 期待 ${chapters[1].info} の説明`);
     const t0 = Date.now();
     let auto = null;
     while (Date.now() - t0 < 3000) {
@@ -748,7 +765,7 @@ async function featuresLive(base, path) {
       await sleep(50);
     }
     if (!auto) failures.push(`3 秒以内に自動で ${chapters[2].info} に入らない`);
-    else if (auto.live !== "off") failures.push(`自動の章替わりで aria-live=${auto.live} 期待=off`);
+    else if (auto.live.text !== byScrub.live.text) failures.push(`自動の章替わりで読み上げ欄が替わった ${JSON.stringify(auto.live.text)}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   });
