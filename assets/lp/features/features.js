@@ -95,7 +95,7 @@ export function chapterStillTime(index, chapters, markTime, duration, { still = 
 
 /**
  * @param section FEATURES の section。中身: div.features__demo[data-features] (> .features__host = 実演を組む所、
- *   img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
+ *   noscript > img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
  * @returns {{ demo, destroy() }}
  */
 export function createFeatures(section, { lang = "ja", edition = "mas", reduced = false, exclusive = null, has13 = MAS_HAS_1_3 } = {}) {

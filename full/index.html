@@ -89,10 +89,10 @@
   <div class="wrap">
     <p class="eyebrow">FEATURES</p>
     <h2><span class="nb">ClipDex を</span><span class="nb">くわしく。</span></h2>
-    <!-- 実演 (assets/lp/features/features.js)。JS なしは静止画と、全部の章の説明を縦に並べる -->
+    <!-- 実演 (assets/lp/features/features.js)。JS なしは静止画と、全部の章の説明を縦に並べる。静止画は noscript の中 (JS が動くときは読まない。初期化に失敗したら main.js が出す) -->
     <div class="features__demo" data-features>
       <div class="features__host"></div>
-      <img class="features__fallback" loading="lazy" src="/assets/full-features-poster.jpg" width="1920" height="1080" alt="クリップボード履歴の一覧。Safari・Figma・Finder からコピーした文章・色・画像のファイルが、コピー元のアプリのアイコンと時刻つきで並び、行ごとに番号が付いている。">
+      <noscript data-fallback><img class="features__fallback" loading="lazy" src="/assets/full-features-poster.jpg" width="1920" height="1080" alt="クリップボード履歴の一覧。Safari・Figma・Finder からコピーした文章・色・画像のファイルが、コピー元のアプリのアイコンと時刻つきで並び、行ごとに番号が付いている。"></noscript>
     </div>
     <div class="features__rail"></div>
     <div class="features__info" aria-live="polite">

@@ -1251,6 +1251,12 @@ async function featuresReduced(base, path) {
 // 実演の部品は FEATURES の中だけ: Finder・フォーム・ドラッグの影は入口の窓に無く、FEATURES に 1 つずつある
 async function featuresScope(base, path) {
   return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    // 読み込みの時点 (FEATURES は 1 画面より下) では FEATURES をまだ組まない (M3: 読み込みのタスクに乗せない)
+    const early = await page.ev(`({ stage: !!document.querySelector('.features-stage'), top: document.querySelector('[data-features]').getBoundingClientRect().top / innerHeight })`);
+    if (early.top > 2 && early.stage) failures.push(`FEATURES が画面の ${early.top.toFixed(1)} 画面下にあるのに読み込みで組んでいる`);
+    if (early.top <= 2) failures.push(`FEATURES が近すぎて、組むのを遅らせたかどうか見られない (top=${early.top.toFixed(2)} 画面。検査が空振り)`);
+    await showFeatures(page);
     const s = await page.ev(`(() => {
       const sel = '[data-demo="finder"], [data-demo="form"], .desk-finder, .desk-form, .desk-ghost';
       const count = (root) => root.querySelectorAll(sel).length;
@@ -1259,11 +1265,16 @@ async function featuresScope(base, path) {
         outside: [...document.querySelectorAll(sel)].filter((el) => !el.closest('[data-features]')).length,
         each: ['[data-demo="finder"]', '[data-demo="form"]', '.desk-ghost'].map((q) => document.querySelectorAll('.features-stage ' + q).length) };
     })()`);
-    const failures = [];
     if (!s.heroStage) failures.push("入口の窓 (.hero-stage) が無い");
     if (s.hero) failures.push(`入口の窓に FEATURES だけの部品が ${s.hero} 個`);
     if (s.outside) failures.push(`FEATURES の外に部品が ${s.outside} 個`);
     if (s.each.some((n) => n !== 1)) failures.push(`FEATURES の部品が 1 つずつでない (Finder・フォーム・影) ${JSON.stringify(s.each)}`);
+    // JS が動くときは FEATURES の静止画 (JS なしの代わり) を取りに行かない (M3)。FEATURES とページの下まで見てから数える
+    await page.scrollTo(await page.ev(`document.documentElement.scrollHeight`), { io: false });
+    await sleep(500);
+    await page.idle();
+    const posters = page.requests.filter((r) => /features-poster/.test(r.url)).map((r) => r.url.replace(/^.*\/assets\//, ""));
+    if (posters.length) failures.push(`JS が動くのに FEATURES の静止画を読んだ ${posters.join(" / ")}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   });
@@ -1386,7 +1397,43 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize };
+// 読み込みの main.js のタスクが long task (50ms 超え) にならない (M3)。読み込みから trace を取り、v8.evaluateModule (main.js)
+// を含む RunTask の長さを 3 回見る。かつての原因は 2 つ: キーの字 (↵) の代替フォント探し 38ms を入口の desk を組む同じタスクで
+// 強制していた (desktop.js が次のタスクへ回す) / 画面の外の FEATURES を読み込みで組んでいた約 10ms (main.js が近づいてから組む)。
+// パーサーの最初のレイアウトのタスク (40〜65ms) は cc00387 にもあるので数えない (METRIC にだけ出す)
+async function loadTask(base, path) {
+  const failures = [], seen = [];
+  for (let run = 0; run < 3; run++) {
+    let stream = null;
+    const page = await openPage({ width: 1440, height: 900, onEvent(event) { if (event.method === "Tracing.tracingComplete") stream = event.params.stream; } });
+    try {
+      await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false, screenWidth: 1440, screenHeight: 900 });
+      await page.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,v8.execute", transferMode: "ReturnAsStream" });
+      await page.send("Page.navigate", { url: new URL(path, base).href });
+      await sleep(150);
+      await page.idle();
+      await sleep(1000);
+      await page.send("Tracing.end");
+      for (let i = 0; i < 100 && !stream; i++) await sleep(50);
+      if (!stream) throw new Error("trace 完了イベントが届かない");
+      const events = await traceEvents(page, stream);
+      const tasks = events.filter((e) => e.name === "RunTask" && e.dur > 20000);
+      const isMain = (t) => events.some((e) => e.name === "v8.evaluateModule" && /\/assets\/lp\/main\.js/.test(e.args?.data?.url ?? "") && e.pid === t.pid && e.tid === t.tid && e.ts >= t.ts && e.ts <= t.ts + t.dur);
+      const main = tasks.find(isMain);
+      if (!main) { failures.push(`${run + 1} 回目: main.js のタスクが trace に無い (検査が空振り)`); continue; }
+      const ms = main.dur / 1000;
+      seen.push(`main=${ms.toFixed(1)} others=[${tasks.filter((t) => t !== main && t.dur > 50000).map((t) => (t.dur / 1000).toFixed(1)).join(",")}]`);
+      if (ms > 50) failures.push(`${run + 1} 回目: main.js のタスク ${ms.toFixed(1)}ms`);
+      if (page.errors.length) failures.push(errorsOf(page));
+    } finally {
+      page.close();
+    }
+  }
+  console.log(`METRIC loadTask ${path} ${seen.join(" | ")}`);
+  return failures.join("; ");
+}
+
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize, loadTask };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

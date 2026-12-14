@@ -159,11 +159,13 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
 
   // 押したキー (画面の下中央にキーキャップ)
   const keys = el("div", "desk-keys", { "aria-hidden": "true" });
-  // キーの字を組んだ時点で一度組んでおく (見えない)。「↵」は system-ui に無く、初めて組むときだけフォントの代替探しに
-  // 約 38ms かかり、再生中だと 1 周目のそのコマが落ちていた (FEATURES の 3.49 秒目。2026-12-15 実測)。2 回目からは 0.1ms
+  // キーの字を組んだ直後に一度組んでおく (見えない)。「↵」は system-ui に無く、初めて組むときだけフォントの代替探しに
+  // 約 38ms かかり、再生中だと 1 周目のそのコマが落ちていた (FEATURES の 3.49 秒目。2026-12-15 実測)。2 回目からは 0.1ms。
+  // 組むのは次のタスク: 同じタスクで組むと、読み込みの main.js のタスクに 38ms がそのまま乗って long task になる (M3)
   const warm = el("span", "desk-warm", { "aria-hidden": "true", text: KEY_GLYPHS });
+  setTimeout(() => { desk.append(warm); warm.getBoundingClientRect(); }, 0);
 
-  desk.append(browser, editor, mainHost, pickerHost, ...(stackHost ? [stackHost] : []), ...(extra ? extra.nodes : []), keys, warm);
+  desk.append(browser, editor, mainHost, pickerHost, ...(stackHost ? [stackHost] : []), ...(extra ? extra.nodes : []), keys);
   root.append(desk);
 
   // 統合窓の置き場だけを合わせる (puppet の beforeFrame から: 中の的を測る前に窓の位置を t に合わせる)
