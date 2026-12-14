@@ -94,6 +94,18 @@ export function snippetList(data, { addedSnippets = [], removed = [] } = {}) {
   return [...added.reverse(), ...data.snippets.map((s, i) => ({ ...s, key: i })).filter((s) => !gone.has(s.key))];
 }
 
+// 上限の帯 (CapStatusFooter.swift / CapStatusLine.swift) の 2 項目。件数はタブに関係なく全体。
+// 上限: Free = テキスト 10 / 素材 5、Pro = どちらも 300 (SnippetLimit.swift:6-7,31-36)。
+// 残り 2 件以下は警告色 (CapStatusLine.swift:15,123-127)。tier の既定は Free (入口)、FEATURES は Pro
+export const CAP_LIMITS = { free: { text: 10, media: 5 }, pro: { text: 300, media: 300 } };
+export function capBand(data, view = {}, tier = "free") {
+  const list = snippetList(data, view);
+  const text = list.filter((x) => !x.image).length;
+  const limits = CAP_LIMITS[tier] ?? CAP_LIMITS.free;
+  const item = (key, n, limit) => ({ key, n, limit, warn: limit - n <= 2 });
+  return [item("Text %lld / %lld", text, limits.text), item("Media %lld / %lld", list.length - text, limits.media)];
+}
+
 // 削除のあとに選ぶ行 (削除後の一覧の添字)。消えた行の直後で残る行、無ければ最後に残る行、全部消えたら null
 // (RowSelectionSuccessor.swift:9-17、ClipPageView.swift:842-849)
 export function selectionAfterDelete(count, deleting) {

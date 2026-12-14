@@ -1,6 +1,6 @@
 // ClipDex の統合窓。mount で骨組みを作り、update(view) で中身を描き直す。時計は持たない。
 import { DATA } from "./data.js";
-import { visibleRows, searchSections, filterApps, snippetList } from "./model.js";
+import { visibleRows, searchSections, filterApps, capBand } from "./model.js";
 import { reportHeader, reportBody, setReportPeriod } from "./report.js";
 import { mountArchive } from "./archive.js";
 import { mountMenu } from "./menu.js";
@@ -154,6 +154,8 @@ export function clipCard(row, index, { badge = true, selected = false, hover = f
 
 // edition: "full" はサイドバーにペースト記録 (クリップボード → ペースト記録 → レポート、MainPage.swift:12) とそのページを足す
 // badges: 行の番号バッジ (1〜9) を出すか。既定は出す (スクショは 1.3 の絵)。ページの入口は版の定数で決めて渡す
+// tier: "free" | "pro"。上限の帯の上限が変わる (Free テキスト 10 / 素材 5、Pro 300 / 300)。入口は Free、FEATURES は Pro
+//   (実機の Free はレポートを直近 7 日に絞るので、期間で数字が変わる FEATURES のレポートは Pro の絵。レポートの集計は tier に依らない)
 // daily: レポートの集計を差し替える (FEATURES は古い日付を足した features/data.js の FEATURE_DAILY を渡す)。省略時は app/data.js
 //
 // update(view) の欄 (無い欄は入口と同じ絵):
@@ -163,7 +165,7 @@ export function clipCard(row, index, { badge = true, selected = false, hover = f
 //   menu: { row, items?, open, hover, at? } | null 右クリックのメニュー (menu.js)
 //   hud: "undo-delete" | null ⌘Z で取り消したときの HUD (hud.js)
 //   period: "today" | "week" | "last4" | "month" | "year" レポートの期間 (既定 "week")
-export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true, daily = null } = {}) {
+export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition = "mas", badges = true, tier = "free", daily = null } = {}) {
   const data = daily ? { ...DATA[lang], daily } : DATA[lang];
   const ui = data.ui;
   const root = el("div", "cdx", { "data-theme": theme, lang });
@@ -194,23 +196,21 @@ export function mountMainWindow(parent, { lang = "ja", theme = "dark", edition =
   const list = el("div", "cdx-list");
   const rows = el("div", "cdx-rows");
   list.append(rows);
-  // 上限の帯 (CapStatusFooter.swift)。履歴タブ以外で出る。件数はタブに関係なく全体、Free の上限 テキスト 10 / 素材 5
+  // 上限の帯 (CapStatusFooter.swift)。履歴タブ以外で出る。数と上限・警告色は model.js の capBand (tier で上限が変わる)
   const cap = el("div", "cdx-cap");
-  const capItem = (key, n, limit) => {
+  const capItem = ({ key, n, limit, warn }) => {
     const c = el("span", "", { text: format(ui[key], n, limit) });
-    if (limit - n <= 2) c.dataset.warn = "";                                 // 残り 2 件以下は警告色 (CapStatusLine.swift:123-127)
+    if (warn) c.dataset.warn = "";                                           // 残り 2 件以下は警告色 (CapStatusLine.swift:123-127)
     return c;
   };
   // 件数は登録・削除で変わるので update で描き直す (変わったときだけ)
   let shownCap = null;
   function renderCap(view) {
-    const list = snippetList(data, view);
-    const textCount = list.filter((x) => !x.image).length;
-    const mediaCount = list.length - textCount;
-    const key = `${textCount}/${mediaCount}`;
+    const [textItem, mediaItem] = capBand(data, view, tier);
+    const key = `${textItem.n}/${mediaItem.n}`;
     if (key === shownCap) return;
     shownCap = key;
-    cap.replaceChildren(capItem("Text %lld / %lld", textCount, 10), el("span", "", { text: "\u00b7" }), capItem("Media %lld / %lld", mediaCount, 5));
+    cap.replaceChildren(capItem(textItem), el("span", "", { text: "\u00b7" }), capItem(mediaItem));
   }
   renderCap({});
   const fab = el("div", "cdx-fab", { "data-demo": "fab" });                  // 右下の＋ (ClipPageView.swift:505-523)

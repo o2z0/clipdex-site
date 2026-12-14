@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DATA } from "../../assets/lp/app/data.js";
-import { visibleRows, relativeTime, reportFigures, heatAlpha, barRatio, searchSections, filterApps, selectionAfterDelete } from "../../assets/lp/app/model.js";
+import { visibleRows, relativeTime, reportFigures, heatAlpha, barRatio, searchSections, filterApps, selectionAfterDelete, capBand } from "../../assets/lp/app/model.js";
 import { menuItems } from "../../assets/lp/app/menu.js";
 import { hudText } from "../../assets/lp/app/hud.js";
 import { FEATURE_DATA } from "../../assets/lp/features/data.js";
@@ -239,4 +239,17 @@ test("取り消しの HUD は「元に戻す: 削除」/ 「Undo: Delete」", ()
   assert.equal(hudText(DATA.ja.ui, "undo-delete"), "元に戻す: 削除");
   assert.equal(hudText(DATA.en.ui, "undo-delete"), "Undo: Delete");
   assert.equal(hudText(DATA.en.ui, null), null);
+});
+
+test("上限の帯: Free はテキスト 10 / 素材 5、Pro はどちらも 300 (SnippetLimit.swift:6-7,31-36)。残り 2 件以下は警告", () => {
+  const free = capBand(DATA.ja, {}, "free");
+  assert.deepEqual(free.map((c) => [c.key, c.n, c.limit, c.warn]), [["Text %lld / %lld", 7, 10, false], ["Media %lld / %lld", 3, 5, true]]);
+  const pro = capBand(DATA.ja, {}, "pro");
+  assert.deepEqual(pro.map((c) => [c.key, c.n, c.limit, c.warn]), [["Text %lld / %lld", 7, 300, false], ["Media %lld / %lld", 3, 300, false]]);
+  // 登録 1 件でテキスト 8 = Free は残り 2 で警告、Pro は警告なし。削除 1 件で 6
+  const added = { addedSnippets: [{ group: "g0", text: "X" }] };
+  assert.deepEqual(capBand(DATA.ja, added, "free").map((c) => [c.n, c.warn]), [[8, true], [3, true]]);
+  assert.deepEqual(capBand(DATA.ja, added, "pro").map((c) => [c.n, c.warn]), [[8, false], [3, false]]);
+  assert.equal(capBand(DATA.ja, { removed: [3] }, "pro")[0].n, 6);
+  assert.equal(capBand(DATA.ja, {}, undefined)[0].limit, 10);   // 既定は Free (入口)
 });

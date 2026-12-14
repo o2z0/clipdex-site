@@ -63,7 +63,8 @@ export const LAYOUT = {
 
 // 窓はブラウザ・エディタ風 (ツールバー・アドレス欄・書類名。線画は自作でロゴは出さない)。無名の窓の案は Masa の確認で外した (2026-12-11)
 // badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 の公開まで出さない)。スクショは true を渡して常に 1.3 の絵にする
-export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition) } = {}) {
+// tier: 統合窓の上限の帯の tier ("free" | "pro")。入口は Free、FEATURES は Pro を渡す (main-window.js の mountMainWindow)
+export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badgeFor(edition), tier = "free" } = {}) {
   const t = STAGE_TEXT[lang];
   const desk = el("div", "desk", { "data-edition": edition, lang });
   desk.style.width = `${SPACE.width}px`;
@@ -115,7 +116,7 @@ export function mountDesktop(root, { lang = "ja", edition = "mas", badges = badg
 
   // ClipDex
   const mainHost = el("div", "desk-app desk-main", { "data-demo": "main" });
-  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition, badges });
+  const main = mountMainWindow(mainHost, { lang, theme: "dark", edition, badges, tier });
   const pickerHost = el("div", "desk-app desk-picker", { "data-demo": "picker" });
   place(pickerHost, LAYOUT.picker);
   pickerHost.style.transform = `scale(${LAYOUT.picker.scale})`;
