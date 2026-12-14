@@ -26,14 +26,15 @@
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-cursor.css">
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-timeline.css">
 <link rel="stylesheet" href="/assets/lp/hero/hero.css">
+<link rel="stylesheet" href="/assets/lp/features/features.css">
 <script type="module" src="/assets/lp/main.js"></script>
 <link rel="modulepreload" href="/assets/lp/loop.js">
 <link rel="modulepreload" href="/assets/lp/spring.js">
 <link rel="modulepreload" href="/assets/lp/rise.js">
-<link rel="modulepreload" href="/assets/lp/stage.js">
 <link rel="modulepreload" href="/assets/lp/wall.js">
 <link rel="modulepreload" href="/assets/lp/wall-cards.js">
 <link rel="modulepreload" href="/assets/lp/nudge.js">
+<link rel="modulepreload" href="/assets/lp/features/features.js">
 </head>
 
 <body>
@@ -84,129 +85,99 @@
 </section>
 
 <!-- ============ 機能 ============ -->
-<section class="stage" data-stage>
+<section class="stage">
   <div class="wrap">
     <p class="eyebrow">FEATURES</p>
     <h2>ClipDex, in detail.</h2>
-    <div class="stage__layout">
-      <ul class="stage-pills">
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-autopaste" data-feature="autopaste" data-focus="0.50,0.50,1.30">Paste by picking</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-registered" data-feature="registered" data-focus="0.72,0.38,1.40">Saved Items</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-search" data-feature="search" data-focus="0.65,0.27,1.45">Search everything</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-picker" data-feature="picker" data-focus="0.75,0.43,1.42">Open with ⇧⌘V</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-stack" data-feature="stack" data-focus="0.54,0.50,1.28">Paste in order</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-collect" data-feature="collect" data-focus="0.52,0.50,1.24">Stack as you copy</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-report" data-feature="report" data-focus="0.56,0.50,1.30">Reports</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-archive" data-feature="archive" data-focus="0.58,0.45,1.35">Paste Records</button></li>
-      </ul>
-      <div class="stage-info" aria-live="polite">
-        <div class="pill-body" id="feat-autopaste">
-          <p>Choose a history item with <kbd>Enter</kbd> or a double-click. ClipDex returns to the previous app and pastes it.</p>
-            <ul class="facts">
-            <li>Each row shows the icon of the app you copied from</li>
-            <li>Select several items to paste them at once, newest first, one per line</li>
-            <li>Hold <kbd>⌘</kbd> while selecting an item to copy without pasting</li>
-            <li>Drag items straight into other apps</li>
-            <li>30 items free; 50–1,000 with Pro (200 by default)</li>
-            <li>ClipDex asks on first launch whether to keep what you copy. Nothing is saved until you agree</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-registered">
-          <p>Keep snippets, code, addresses, images and videos in groups, ready to use again.</p>
-            <ul class="facts">
-            <li>Text: 10 items free, 300 with Pro</li>
-            <li>Images and videos are counted separately: 5 free / 300 with Pro</li>
-            <li>Reordering, moving and deleting can be undone step by step with <kbd>⌘</kbd><kbd>Z</kbd></li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-search">
-          <p>Search history and Saved Items together, highlight matches, and filter by app, group or date.</p>
-            <ul class="facts">
-            <li>Works with mixed Japanese, English and code</li>
-            <li>Combine filters such as “Today” and “Slack”</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-picker">
-          <p>Press <kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> to open the panel near your cursor. You can change the shortcut.</p>
-            <ul class="facts">
-            <li>Switch between history, Saved Items and groups with tabs</li>
-            <li>Preview images at a larger size, with dimensions and file size</li>
-            <li>Close with <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>. Hold <kbd>⌘</kbd> while selecting an item to stay in the panel and keep copying</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-stack">
-          <p>Select items with <kbd>⇧</kbd><kbd>Enter</kbd>, then press <kbd>⌘</kbd><kbd>V</kbd> in the target app to paste the next one.</p>
-            <ul class="facts">
-            <li>A small panel shows what is left; reverse the order or stop from there</li>
-            <li>Images and videos can be stacked too</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-collect">
-          <p>Start with <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>. Copies join the stack in order, and each <kbd>⌘</kbd><kbd>V</kbd> pastes the next item.</p>
-            <ul class="facts">
-            <li>Also available from the menu bar. Press the shortcut again to stop</li>
-            <li>The shortcut can be changed in Settings</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-report">
-          <p>See the work you actually did: how much you copied and pasted over time.</p>
-            <ul class="facts">
-            <li>Copy and paste counts, and total characters</li>
-            <li>Breakdown by the app you copied from</li>
-            <li>Breakdown of what you pasted (code, URLs, numbers, text)</li>
-            <li>Day-of-week × hour heatmap</li>
-            <li>Five periods: today, this week, last 4 weeks, this month, this year (the free tier covers the last 7 days)</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-archive">
-          <p>Save what you paste and find it later in Paste Records.</p>
-            <ul class="facts">
-            <li>Saved only when “Save paste content” is on (off by default; Pro)</li>
-            <li>Works with mixed Japanese, English and code</li>
-            <li>Nothing is saved for excluded apps or while paused</li>
-            </ul>
-        </div>
+    <!-- 実演 (assets/lp/features/features.js)。JS なしは静止画と、全部の章の説明を縦に並べる -->
+    <div class="features__demo" data-features>
+      <div class="features__host"></div>
+      <img class="features__fallback" loading="lazy" src="/assets/full-autopaste-poster.jpg" width="1920" height="1200" alt="Select two rows in the history and press Enter; both are pasted into the previous app, joined by a line break.">
+    </div>
+    <div class="features__rail"></div>
+    <div class="features__info" aria-live="polite">
+      <div class="pill-body" id="feat-autopaste">
+        <h3 class="features__name">Paste by picking</h3>
+        <p>Choose a history item with <kbd>Enter</kbd> or a double-click. ClipDex returns to the previous app and pastes it.</p>
+        <ul class="facts">
+          <li>Each row shows the icon of the app you copied from</li>
+          <li>Select several items to paste them at once, newest first, one per line</li>
+          <li>Hold <kbd>⌘</kbd> while selecting an item to copy without pasting</li>
+          <li>30 items free; 50–1,000 with Pro (200 by default)</li>
+          <li>ClipDex asks on first launch whether to keep what you copy. Nothing is saved until you agree</li>
+        </ul>
       </div>
-      <div class="stage-view">
-        <figure class="scene" data-scene="overview">
-          <img loading="lazy" src="/assets/01-hero.png" width="1600" height="1185" alt="The full ClipDex window.">
-        </figure>
-        <figure class="scene" data-scene="autopaste">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-autopaste-poster.jpg" aria-label="Select two rows in the history and press Enter; both are pasted into the previous app, joined by a line break.">
-        <source src="/assets/full-autopaste.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="registered">
-          <img loading="lazy" src="/assets/03-registered.png" width="1440" height="1100"
-           alt="Saved items. Image assets and snippets sorted into groups for snippets, code, and addresses and contacts.">
-        </figure>
-        <figure class="scene" data-scene="search">
-          <img loading="lazy" src="/assets/04-search.png" width="1440" height="1100"
-           alt="Search across everything. Results for a query are split into clipboard history and Saved Items, with the app, group and date filter panel open.">
-        </figure>
-        <figure class="scene" data-scene="picker">
-          <img loading="lazy" src="/assets/05-picker.png" width="1440" height="1100"
-           alt="The quick panel opened with a shortcut. Images and text are listed, with a preview of the selected image.">
-        </figure>
-        <figure class="scene" data-scene="stack">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-stack-select-poster.jpg" aria-label="Select three items and press ⇧Enter to load them into the Paste Stack panel; each ⌘V in the form pastes the next one.">
-        <source src="/assets/full-stack-select.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="collect">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-stack-collect-poster.jpg" aria-label="Start a stack with ⌥⇧⌘C, copy three values in the browser, then press ⌘V three times in the form to paste them in order.">
-        <source src="/assets/full-stack-collect.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="report">
-          <img loading="lazy" src="/assets/full-report-paste.png" width="2080" height="2032"
-           alt="Weekly report: copy, paste and character counters, a breakdown of copies by source app, a breakdown of pastes by content type (text, code, URL, number), and a day × hour heatmap of pastes.">
-        </figure>
-        <figure class="scene" data-scene="archive">
-          <img loading="lazy" src="/assets/full-archive.png" width="2080" height="1474"
-           alt="Searching the paste record for “archive”. Two code snippets pasted in Xcode and Visual Studio Code are found, and the first one is shown in full on the right.">
-        </figure>
-        <button class="stage-close" type="button" aria-label="Back to overview">×</button>
+      <div class="pill-body" id="feat-registered">
+        <h3 class="features__name">Saved Items</h3>
+        <p>Keep snippets, code, addresses, images and videos in groups, ready to use again.</p>
+        <ul class="facts">
+          <li>Text: 10 items free, 300 with Pro</li>
+          <li>Images and videos are counted separately: 5 free / 300 with Pro</li>
+          <li>Reordering, moving and deleting can be undone step by step with <kbd>⌘</kbd><kbd>Z</kbd></li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-drag">
+        <h3 class="features__name">Drag & drop</h3>
+        <p>Grab a row from your history or Saved Items and drop it where you need it.</p>
+        <ul class="facts">
+          <li>Drag items straight into other apps</li>
+          <li>Text drops in as text, in editors and mail</li>
+          <li data-needs="fileDrag">Images land in Finder as files</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-search">
+        <h3 class="features__name">Search everything</h3>
+        <p>Search history and Saved Items together, highlight matches, and filter by app, group or date.</p>
+        <ul class="facts">
+          <li>Works with mixed Japanese, English and code</li>
+          <li>Combine filters such as “Today” and “Slack”</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-picker">
+        <h3 class="features__name">Open with ⇧⌘V</h3>
+        <p>Press <kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> to open the panel near your cursor. You can change the shortcut.</p>
+        <ul class="facts">
+          <li>Switch between history, Saved Items and groups with tabs</li>
+          <li>Preview images at a larger size, with dimensions and file size</li>
+          <li>Close with <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>. Hold <kbd>⌘</kbd> while selecting an item to stay in the panel and keep copying</li>
+          <li data-needs="numberKeys">Press <kbd>1</kbd>–<kbd>9</kbd> to take the Nth item from the top right away (rows show their numbers)</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-collect">
+        <h3 class="features__name">Stack as you copy</h3>
+        <p>Start with <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>. Copies join the stack in order, and each <kbd>⌘</kbd><kbd>V</kbd> pastes the next item.</p>
+        <ul class="facts">
+          <li>Also available from the menu bar. Press the shortcut again to stop</li>
+          <li>The shortcut can be changed in Settings</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-stack">
+        <h3 class="features__name">Paste in order</h3>
+        <p>Select items with <kbd>⇧</kbd><kbd>Enter</kbd>, then press <kbd>⌘</kbd><kbd>V</kbd> in the target app to paste the next one.</p>
+        <ul class="facts">
+          <li>A small panel shows what is left; reverse the order or stop from there</li>
+          <li>Images and videos can be stacked too</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-report">
+        <h3 class="features__name">Reports</h3>
+        <p>See the work you actually did: how much you copied and pasted over time.</p>
+        <ul class="facts">
+          <li>Copy and paste counts, and total characters</li>
+          <li>Breakdown by the app you copied from</li>
+          <li>Breakdown of what you pasted (code, URLs, numbers, text)</li>
+          <li>Day-of-week × hour heatmap</li>
+          <li>Five periods: today, this week, last 4 weeks, this month, this year (the free tier covers the last 7 days)</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-archive">
+        <h3 class="features__name">Paste Records</h3>
+        <p>Save what you paste and find it later in Paste Records.</p>
+        <ul class="facts">
+          <li>Saved only when “Save paste content” is on (off by default; Pro)</li>
+          <li>Works with mixed Japanese, English and code</li>
+          <li>Nothing is saved for excluded apps or while paused</li>
+        </ul>
       </div>
     </div>
   </div>

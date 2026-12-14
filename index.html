@@ -26,14 +26,15 @@
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-cursor.css">
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-timeline.css">
 <link rel="stylesheet" href="/assets/lp/hero/hero.css">
+<link rel="stylesheet" href="/assets/lp/features/features.css">
 <script type="module" src="/assets/lp/main.js"></script>
 <link rel="modulepreload" href="/assets/lp/loop.js">
 <link rel="modulepreload" href="/assets/lp/spring.js">
 <link rel="modulepreload" href="/assets/lp/rise.js">
-<link rel="modulepreload" href="/assets/lp/stage.js">
 <link rel="modulepreload" href="/assets/lp/wall.js">
 <link rel="modulepreload" href="/assets/lp/wall-cards.js">
 <link rel="modulepreload" href="/assets/lp/nudge.js">
+<link rel="modulepreload" href="/assets/lp/features/features.js">
 </head>
 <body>
 
@@ -76,92 +77,73 @@
 </section>
 
 <!-- ============ 機能 ============ -->
-<section class="stage" data-stage>
+<section class="stage">
   <div class="wrap">
     <p class="eyebrow">FEATURES</p>
     <h2><span class="nb">ClipDex を</span><span class="nb">くわしく。</span></h2>
-    <div class="stage__layout">
-      <ul class="stage-pills">
-        <li>
-          <button class="pill" type="button" aria-expanded="false" aria-controls="feat-history" data-feature="history" data-focus="0.50,0.30,1.34">履歴</button>
-        </li>
-        <li>
-          <button class="pill" type="button" aria-expanded="false" aria-controls="feat-registered" data-feature="registered" data-focus="0.72,0.38,1.40">登録したもの</button>
-        </li>
-        <li>
-          <button class="pill" type="button" aria-expanded="false" aria-controls="feat-search" data-feature="search" data-focus="0.65,0.27,1.45">横断検索</button>
-        </li>
-        <li>
-          <button class="pill" type="button" aria-expanded="false" aria-controls="feat-picker" data-feature="picker" data-focus="0.75,0.43,1.42">⇧⌘V で呼び出す</button>
-        </li>
-        <li>
-          <button class="pill" type="button" aria-expanded="false" aria-controls="feat-report" data-feature="report" data-focus="0.60,0.75,1.30">レポート</button>
-        </li>
-      </ul>
-      <div class="stage-info" aria-live="polite">
-          <div class="pill-body" id="feat-history">
-            <p>コピーしたものを履歴から探し、選んでコピー。元のアプリで <kbd>⌘</kbd><kbd>V</kbd> ですぐ貼れる。</p>
-            <ul class="facts">
-              <li>行にコピー元アプリのアイコンが出るので、どこからコピーしたか一目でわかる</li>
-              <li>複数選択すると、新しい順に改行でつないで 1 回で貼れる</li>
-              <li>他のアプリへドラッグしてそのまま渡せる</li>
-              <li>無料で 30 件、Pro で 50〜1000 件（既定 200 件）</li>
-              <li>コピーした内容を残すかどうかは、初回起動時に確認します。同意するまで何も保存されません</li>
-            </ul>
-          </div>
-          <div class="pill-body" id="feat-registered">
-            <p>定型文・コード片・画像や動画をグループに分け、必要なときに呼び出せる。</p>
-            <ul class="facts">
-              <li>テキストは無料で 10 件、Pro で 300 件</li>
-              <li>画像・動画は別枠で、無料 5 件 / Pro 300 件</li>
-              <li>並べ替え・グループ移動・削除は <kbd>⌘</kbd><kbd>Z</kbd> で多段に取り消せます</li>
-            </ul>
-          </div>
-          <div class="pill-body" id="feat-search">
-            <p>履歴と登録を一度に検索。アプリ・グループ・日付でも絞り込める。</p>
-            <ul class="facts">
-              <li>日本語・英語・コードが混ざっていても</li>
-              <li>「今日」「Slack」のような条件を重ねて絞り込める</li>
-            </ul>
-          </div>
-          <div class="pill-body" id="feat-picker">
-            <p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> でカーソルの近くにパネルを呼び出す。ショートカットは変更できる。</p>
-            <ul class="facts">
-              <li>履歴・登録・グループをタブで切り替えられる</li>
-              <li>画像はその場で大きく確認できる（寸法とファイル容量も）</li>
-              <li><kbd>esc</kbd>または<kbd>⌘</kbd><kbd>W</kbd>で閉じる。<kbd>⌘</kbd> を押しながら選べば窓に留まり、続けてコピーできる</li>
-            </ul>
-          </div>
-          <div class="pill-body" id="feat-report">
-            <p>コピー回数や文字数、コピー元アプリを期間ごとに確認できる。</p>
-            <ul class="facts">
-              <li>どのアプリからコピーしたかの内訳</li>
-              <li>コピーの回数と、文字数の合計</li>
-              <li>曜日 × 時間のヒートマップ</li>
-              <li>今日・週次・直近 4 週間・今月・今年の 5 期間（無料版の集計は直近 7 日）</li>
-            </ul>
-          </div>
+    <!-- 実演 (assets/lp/features/features.js)。JS なしは静止画と、全部の章の説明を縦に並べる -->
+    <div class="features__demo" data-features>
+      <div class="features__host"></div>
+      <img class="features__fallback" loading="lazy" src="/assets/02-history.png" width="1440" height="1100" alt="クリップボード履歴の一覧。画像・コード・URL・チャットの文章・メモが、それぞれのコピー元アプリのアイコンと時刻つきで並んでいる。">
+    </div>
+    <div class="features__rail"></div>
+    <!-- data-needs の行は公開中の App Store 版 (1.1) に無い機能。hidden にしておき、features.js が demo/edition.js の MAS_HAS_1_3 に従って出す -->
+    <div class="features__info" aria-live="polite">
+      <div class="pill-body" id="feat-history">
+        <h3 class="features__name">履歴</h3>
+        <p>コピーしたものを履歴から探し、選んでコピー。元のアプリで <kbd>⌘</kbd><kbd>V</kbd> ですぐ貼れる。</p>
+        <ul class="facts">
+          <li>行にコピー元アプリのアイコンが出るので、どこからコピーしたか一目でわかる</li>
+          <li>複数選択すると、新しい順に改行でつないで 1 回で貼れる</li>
+          <li>無料で 30 件、Pro で 50〜1000 件（既定 200 件）</li>
+          <li>コピーした内容を残すかどうかは、初回起動時に確認します。同意するまで何も保存されません</li>
+        </ul>
       </div>
-      <div class="stage-view">
-        <figure class="scene" data-scene="overview">
-          <img loading="lazy" src="/assets/01-hero.png" width="1600" height="1185" alt="ClipDex の統合ウインドウ全景。">
-        </figure>
-        <figure class="scene" data-scene="history">
-          <img loading="lazy" src="/assets/02-history.png" width="1440" height="1100" alt="クリップボード履歴の一覧。画像・コード・URL・チャットの文章・メモが、それぞれのコピー元アプリのアイコンと時刻つきで並んでいる。">
-        </figure>
-        <figure class="scene" data-scene="registered">
-          <img loading="lazy" src="/assets/03-registered.png" width="1440" height="1100" alt="登録したものの一覧。画像素材と定型文が「定型文」「コード」「住所・連絡先」のグループに分かれて並んでいる。">
-        </figure>
-        <figure class="scene" data-scene="search">
-          <img loading="lazy" src="/assets/04-search.png" width="1440" height="1100" alt="横断検索の画面。「ありがとう」で検索した結果がクリップボード履歴と登録したものに分かれて表示され、アプリ・グループ・日付の絞り込みパネルが開いている。">
-        </figure>
-        <figure class="scene" data-scene="picker">
-          <img loading="lazy" src="/assets/05-picker.png" width="1440" height="1100" alt="ショートカットキーで呼び出したクイックパネル。画像とテキストが並び、選択中の画像がプレビュー表示されている。">
-        </figure>
-        <figure class="scene" data-scene="report">
-          <img loading="lazy" src="/assets/06-report.png" width="1440" height="1100" alt="週次レポート。コピー 342 件・17,274 文字の集計と、アプリ別の内訳バー、曜日と時間のヒートマップが表示されている。">
-        </figure>
-        <button class="stage-close" type="button" aria-label="全景に戻る">×</button>
+      <div class="pill-body" id="feat-registered">
+        <h3 class="features__name">登録したもの</h3>
+        <p>定型文・コード片・画像や動画をグループに分け、必要なときに呼び出せる。</p>
+        <ul class="facts">
+          <li>テキストは無料で 10 件、Pro で 300 件</li>
+          <li>画像・動画は別枠で、無料 5 件 / Pro 300 件</li>
+          <li>並べ替え・グループ移動・削除は <kbd>⌘</kbd><kbd>Z</kbd> で多段に取り消せます</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-drag">
+        <h3 class="features__name">ドラッグで渡す</h3>
+        <p>履歴や登録したものの行をつかんで、使いたい場所へ落とす。</p>
+        <ul class="facts">
+          <li>他のアプリへドラッグしてそのまま渡せる</li>
+          <li>テキストはエディタやメールに、そのまま文字として入る</li>
+          <li data-needs="fileDrag" hidden>画像は Finder にファイルとして置ける</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-search">
+        <h3 class="features__name">横断検索</h3>
+        <p>履歴と登録を一度に検索。アプリ・グループ・日付でも絞り込める。</p>
+        <ul class="facts">
+          <li>日本語・英語・コードが混ざっていても</li>
+          <li>「今日」「Slack」のような条件を重ねて絞り込める</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-picker">
+        <h3 class="features__name">⇧⌘V</h3>
+        <p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> でカーソルの近くにパネルを呼び出す。ショートカットは変更できる。</p>
+        <ul class="facts">
+          <li>履歴・登録・グループをタブで切り替えられる</li>
+          <li>画像はその場で大きく確認できる（寸法とファイル容量も）</li>
+          <li><kbd>esc</kbd>または<kbd>⌘</kbd><kbd>W</kbd>で閉じる。<kbd>⌘</kbd> を押しながら選べば窓に留まり、続けてコピーできる</li>
+          <li data-needs="numberKeys" hidden><kbd>1</kbd>〜<kbd>9</kbd> を押すと、上から N 番目の 1 件をすぐ取り出せる（行に番号が出る）</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-report">
+        <h3 class="features__name">レポート</h3>
+        <p>コピー回数や文字数、コピー元アプリを期間ごとに確認できる。</p>
+        <ul class="facts">
+          <li>どのアプリからコピーしたかの内訳</li>
+          <li>コピーの回数と、文字数の合計</li>
+          <li>曜日 × 時間のヒートマップ</li>
+          <li>今日・週次・直近 4 週間・今月・今年の 5 期間（無料版の集計は直近 7 日）</li>
+        </ul>
       </div>
     </div>
   </div>

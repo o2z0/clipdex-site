@@ -26,14 +26,15 @@
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-cursor.css">
 <link rel="stylesheet" href="/assets/lp/puppet/puppet-timeline.css">
 <link rel="stylesheet" href="/assets/lp/hero/hero.css">
+<link rel="stylesheet" href="/assets/lp/features/features.css">
 <script type="module" src="/assets/lp/main.js"></script>
 <link rel="modulepreload" href="/assets/lp/loop.js">
 <link rel="modulepreload" href="/assets/lp/spring.js">
 <link rel="modulepreload" href="/assets/lp/rise.js">
-<link rel="modulepreload" href="/assets/lp/stage.js">
 <link rel="modulepreload" href="/assets/lp/wall.js">
 <link rel="modulepreload" href="/assets/lp/wall-cards.js">
 <link rel="modulepreload" href="/assets/lp/nudge.js">
+<link rel="modulepreload" href="/assets/lp/features/features.js">
 </head>
 
 <body>
@@ -84,129 +85,99 @@
 </section>
 
 <!-- ============ 機能 ============ -->
-<section class="stage" data-stage>
+<section class="stage">
   <div class="wrap">
     <p class="eyebrow">FEATURES</p>
     <h2><span class="nb">ClipDex を</span><span class="nb">くわしく。</span></h2>
-    <div class="stage__layout">
-      <ul class="stage-pills">
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-autopaste" data-feature="autopaste" data-focus="0.50,0.50,1.30">選ぶだけで貼り付け</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-registered" data-feature="registered" data-focus="0.72,0.38,1.40">登録したもの</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-search" data-feature="search" data-focus="0.65,0.27,1.45">横断検索</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-picker" data-feature="picker" data-focus="0.75,0.43,1.42">⇧⌘V で呼び出す</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-stack" data-feature="stack" data-focus="0.54,0.50,1.28">選んだ順に貼る</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-collect" data-feature="collect" data-focus="0.52,0.50,1.24">コピーしながら積む</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-report" data-feature="report" data-focus="0.56,0.50,1.30">レポート</button></li>
-        <li><button class="pill" type="button" aria-expanded="false" aria-controls="feat-archive" data-feature="archive" data-focus="0.58,0.45,1.35">ペースト記録</button></li>
-      </ul>
-      <div class="stage-info" aria-live="polite">
-        <div class="pill-body" id="feat-autopaste">
-          <p>履歴から選んで <kbd>Enter</kbd> かダブルクリック。そのまま直前のアプリに貼り付けられる。</p>
-            <ul class="facts">
-            <li>行にコピー元アプリのアイコンが出るので、どこからコピーしたか一目でわかる</li>
-            <li>複数選択すると、新しい順に改行でつないで 1 回で貼り付け</li>
-            <li><kbd>⌘</kbd> を押しながら選ぶと、貼り付けずにコピーだけ</li>
-            <li>他のアプリへドラッグしてそのまま渡せる</li>
-            <li>無料で 30 件、Pro で 50〜1000 件（既定 200 件）</li>
-            <li>コピーした内容を残すかどうかは、初回起動時に確認します。同意するまで何も保存されません</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-registered">
-          <p>定型文・コード片・住所や連絡先をグループに整理し、必要なときに呼び出せる。</p>
-            <ul class="facts">
-            <li>テキストは無料で 10 件、Pro で 300 件</li>
-            <li>画像・動画は別枠で、無料 5 件 / Pro 300 件</li>
-            <li>並べ替え・グループ移動・削除は <kbd>⌘</kbd><kbd>Z</kbd> で多段に取り消せます</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-search">
-          <p>履歴と登録を一度に検索。ヒット箇所を示し、アプリ・グループ・日付で絞り込める。</p>
-            <ul class="facts">
-            <li>日本語・英語・コードが混ざっていても</li>
-            <li>「今日」「Slack」のような条件を重ねて絞り込める</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-picker">
-          <p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> でカーソル近くに呼び出す。ショートカットは変更できる。</p>
-            <ul class="facts">
-            <li>履歴・登録・グループをタブで切り替えられる</li>
-            <li>画像はその場で大きく確認できる（寸法とファイル容量も）</li>
-            <li><kbd>esc</kbd>または<kbd>⌘</kbd><kbd>W</kbd>で閉じる。<kbd>⌘</kbd> を押しながら選べば窓に留まり、続けてコピーできる</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-stack">
-          <p>複数選んで <kbd>⇧</kbd><kbd>Enter</kbd>。貼り付け先で <kbd>⌘</kbd><kbd>V</kbd> を押すたび、次の 1 件を貼れる。</p>
-            <ul class="facts">
-            <li>残りは小さなパネルに表示。順番の反転と中止もパネルから</li>
-            <li>画像や動画も積める</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-collect">
-          <p><kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> からコピーを順に積み、<kbd>⌘</kbd><kbd>V</kbd> で 1 件ずつ貼り付ける。</p>
-            <ul class="facts">
-            <li>メニューバーの「スタックを開始」からも。もう一度同じキーで中止</li>
-            <li>キーは設定で変えられる</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-report">
-          <p>アプリを開いていた時間ではなく、実際のコピーとペーストを期間ごとに確認できる。</p>
-            <ul class="facts">
-            <li>コピーとペーストの回数、文字数の合計</li>
-            <li>どのアプリからコピーしたかの内訳</li>
-            <li>貼り付けた内容の内訳（コード・URL・数字・文章）</li>
-            <li>曜日 × 時間のヒートマップ</li>
-            <li>今日・週次・直近 4 週間・今月・今年の 5 期間（無料版の集計は直近 7 日）</li>
-            </ul>
-        </div>
-        <div class="pill-body" id="feat-archive">
-          <p>貼り付けた内容を保存して、ペースト記録から検索できる。</p>
-            <ul class="facts">
-            <li>「ペースト内容を保存する」をオンにしたときだけ残ります（既定はオフ・Pro）</li>
-            <li>日本語・英語・コードが混ざっていても</li>
-            <li>除外したアプリと一時停止中は保存しません</li>
-            </ul>
-        </div>
+    <!-- 実演 (assets/lp/features/features.js)。JS なしは静止画と、全部の章の説明を縦に並べる -->
+    <div class="features__demo" data-features>
+      <div class="features__host"></div>
+      <img class="features__fallback" loading="lazy" src="/assets/full-autopaste-poster.jpg" width="1920" height="1200" alt="履歴で 2 行を選んで Enter を押すと、直前のアプリに 2 行が改行でつながって貼り付けられる。">
+    </div>
+    <div class="features__rail"></div>
+    <div class="features__info" aria-live="polite">
+      <div class="pill-body" id="feat-autopaste">
+        <h3 class="features__name">選ぶだけで貼り付け</h3>
+        <p>履歴から選んで <kbd>Enter</kbd> かダブルクリック。そのまま直前のアプリに貼り付けられる。</p>
+        <ul class="facts">
+          <li>行にコピー元アプリのアイコンが出るので、どこからコピーしたか一目でわかる</li>
+          <li>複数選択すると、新しい順に改行でつないで 1 回で貼り付け</li>
+          <li><kbd>⌘</kbd> を押しながら選ぶと、貼り付けずにコピーだけ</li>
+          <li>無料で 30 件、Pro で 50〜1000 件（既定 200 件）</li>
+          <li>コピーした内容を残すかどうかは、初回起動時に確認します。同意するまで何も保存されません</li>
+        </ul>
       </div>
-      <div class="stage-view">
-        <figure class="scene" data-scene="overview">
-          <img loading="lazy" src="/assets/01-hero.png" width="1600" height="1185" alt="ClipDex の統合ウインドウ全景。">
-        </figure>
-        <figure class="scene" data-scene="autopaste">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-autopaste-poster.jpg" aria-label="履歴で 2 行を選んで Enter を押すと、直前のアプリに 2 行が改行でつながって貼り付けられる。">
-        <source src="/assets/full-autopaste.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="registered">
-          <img loading="lazy" src="/assets/03-registered.png" width="1440" height="1100"
-           alt="登録したものの一覧。画像素材と定型文が「定型文」「コード」「住所・連絡先」のグループに分かれて並んでいる。">
-        </figure>
-        <figure class="scene" data-scene="search">
-          <img loading="lazy" src="/assets/04-search.png" width="1440" height="1100"
-           alt="横断検索の画面。「ありがとう」で検索した結果がクリップボード履歴と登録したものに分かれて表示され、アプリ・グループ・日付の絞り込みパネルが開いている。">
-        </figure>
-        <figure class="scene" data-scene="picker">
-          <img loading="lazy" src="/assets/05-picker.png" width="1440" height="1100"
-           alt="ショートカットキーで呼び出したクイックパネル。画像とテキストが並び、選択中の画像がプレビュー表示されている。">
-        </figure>
-        <figure class="scene" data-scene="stack">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-stack-select-poster.jpg" aria-label="履歴で 3 件を選んで ⇧Enter を押すと Paste Stack のパネルに積まれ、フォームで ⌘V を押すたびに 1 件ずつ貼り付けられる。">
-        <source src="/assets/full-stack-select.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="collect">
-          <video width="1920" height="1200" muted loop playsinline preload="metadata" poster="/assets/full-stack-collect-poster.jpg" aria-label="⌥⇧⌘C でスタックを開始し、ブラウザで 3 か所をコピーして積み、フォームで ⌘V を 3 回押して順に貼り付ける。">
-        <source src="/assets/full-stack-collect.mp4" type="video/mp4">
-      </video>
-        </figure>
-        <figure class="scene" data-scene="report">
-          <img loading="lazy" src="/assets/full-report-paste.png" width="2080" height="2032"
-           alt="週次レポート。コピー・ペースト・文字数のカウンタ、コピー元アプリ別の内訳、貼り付けた内容の内訳 (自然文・コード・URL・数値)、曜日 × 時間のペーストのヒートマップが並んでいる。">
-        </figure>
-        <figure class="scene" data-scene="archive">
-          <img loading="lazy" src="/assets/full-archive.png" width="2080" height="1474"
-           alt="ペースト記録で「archive」を検索した画面。Xcode と Visual Studio Code で貼り付けたコード 2 件が見つかり、1 件目の全文が右側に表示されている。">
-        </figure>
-        <button class="stage-close" type="button" aria-label="全景に戻る">×</button>
+      <div class="pill-body" id="feat-registered">
+        <h3 class="features__name">登録したもの</h3>
+        <p>定型文・コード片・住所や連絡先をグループに整理し、必要なときに呼び出せる。</p>
+        <ul class="facts">
+          <li>テキストは無料で 10 件、Pro で 300 件</li>
+          <li>画像・動画は別枠で、無料 5 件 / Pro 300 件</li>
+          <li>並べ替え・グループ移動・削除は <kbd>⌘</kbd><kbd>Z</kbd> で多段に取り消せます</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-drag">
+        <h3 class="features__name">ドラッグで渡す</h3>
+        <p>履歴や登録したものの行をつかんで、使いたい場所へ落とす。</p>
+        <ul class="facts">
+          <li>他のアプリへドラッグしてそのまま渡せる</li>
+          <li>テキストはエディタやメールに、そのまま文字として入る</li>
+          <li data-needs="fileDrag">画像は Finder にファイルとして置ける</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-search">
+        <h3 class="features__name">横断検索</h3>
+        <p>履歴と登録を一度に検索。ヒット箇所を示し、アプリ・グループ・日付で絞り込める。</p>
+        <ul class="facts">
+          <li>日本語・英語・コードが混ざっていても</li>
+          <li>「今日」「Slack」のような条件を重ねて絞り込める</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-picker">
+        <h3 class="features__name">⇧⌘V</h3>
+        <p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> でカーソル近くに呼び出す。ショートカットは変更できる。</p>
+        <ul class="facts">
+          <li>履歴・登録・グループをタブで切り替えられる</li>
+          <li>画像はその場で大きく確認できる（寸法とファイル容量も）</li>
+          <li><kbd>esc</kbd>または<kbd>⌘</kbd><kbd>W</kbd>で閉じる。<kbd>⌘</kbd> を押しながら選べば窓に留まり、続けてコピーできる</li>
+          <li data-needs="numberKeys"><kbd>1</kbd>〜<kbd>9</kbd> を押すと、上から N 番目の 1 件をすぐ取り出せる（行に番号が出る）</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-collect">
+        <h3 class="features__name">コピーしながら積む</h3>
+        <p><kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> からコピーを順に積み、<kbd>⌘</kbd><kbd>V</kbd> で 1 件ずつ貼り付ける。</p>
+        <ul class="facts">
+          <li>メニューバーの「スタックを開始」からも。もう一度同じキーで中止</li>
+          <li>キーは設定で変えられる</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-stack">
+        <h3 class="features__name">選んだ順に貼る</h3>
+        <p>複数選んで <kbd>⇧</kbd><kbd>Enter</kbd>。貼り付け先で <kbd>⌘</kbd><kbd>V</kbd> を押すたび、次の 1 件を貼れる。</p>
+        <ul class="facts">
+          <li>残りは小さなパネルに表示。順番の反転と中止もパネルから</li>
+          <li>画像や動画も積める</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-report">
+        <h3 class="features__name">レポート</h3>
+        <p>アプリを開いていた時間ではなく、実際のコピーとペーストを期間ごとに確認できる。</p>
+        <ul class="facts">
+          <li>コピーとペーストの回数、文字数の合計</li>
+          <li>どのアプリからコピーしたかの内訳</li>
+          <li>貼り付けた内容の内訳（コード・URL・数字・文章）</li>
+          <li>曜日 × 時間のヒートマップ</li>
+          <li>今日・週次・直近 4 週間・今月・今年の 5 期間（無料版の集計は直近 7 日）</li>
+        </ul>
+      </div>
+      <div class="pill-body" id="feat-archive">
+        <h3 class="features__name">ペースト記録</h3>
+        <p>貼り付けた内容を保存して、ペースト記録から検索できる。</p>
+        <ul class="facts">
+          <li>「ペースト内容を保存する」をオンにしたときだけ残ります（既定はオフ・Pro）</li>
+          <li>日本語・英語・コードが混ざっていても</li>
+          <li>除外したアプリと一時停止中は保存しません</li>
+        </ul>
       </div>
     </div>
   </div>

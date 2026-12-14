@@ -1,26 +1,26 @@
 import { reducedMotion } from "./loop.js";
 import { createRise } from "./rise.js";
 import { createFullNudge } from "./nudge.js";
-import { createStage } from "./stage.js";
 import { createWall } from "./wall.js";
 import { CARDS } from "./wall-cards.js";
 import { createHero, TIMELINE_HEIGHT } from "./hero/hero.js";
 import { createExclusive } from "./demo/exclusive.js";
+import { createFeatures } from "./features/features.js";
 
 document.documentElement.classList.add("js");
 
 let wall = null;
 let rise = null;
 let hero = null;
-let stageHandle = null;
+let features = null;
 let nudgeHandle = null;
 // 入口と FEATURES の実演を同時に進ませない (見えている割合が一番大きい方だけ進む)。reduced の切替で作り直しても同じものを使う
 let exclusive = null;
 
 // どこか 1 つでも初期化に失敗したら、作ったものを外して JS なしの組み方 (検証済み) に戻す。
-// html.js のまま残すと、舞台の場面が全部 opacity 0 の空の舞台になる
+// html.js のまま残すと、入口と FEATURES の静止画 (JS なしの代わり) が隠れたままになる
 function fallBackToStatic(error) {
-  try { wall?.destroy(); rise?.destroy(); hero?.destroy(); stageHandle?.destroy(); nudgeHandle?.destroy(); } catch {}
+  try { wall?.destroy(); rise?.destroy(); hero?.destroy(); features?.destroy(); nudgeHandle?.destroy(); } catch {}
   document.documentElement.classList.remove("js");
   console.warn("ClipDex LP: 動きの初期化に失敗したので静的な表示にしました", error);
 }
@@ -72,18 +72,22 @@ try {
     }
   };
 
+  const lang = document.documentElement.lang.startsWith("en") ? "en" : "ja";
+  const edition = document.documentElement.dataset.edition === "full" ? "full" : "mas";
   const start = (reduced) => {
     try {
       wall?.destroy();
       rise?.destroy();
       hero?.destroy();
       hero = null;
+      features?.destroy();
+      features = null;
       if (entry && wallEl) {
         if (!noWall) wall = createWall(wallEl, { cards: CARDS[wallEl.dataset.wallLang] ?? CARDS.ja, reduced });
         // 入口の実演 (figure の中に [data-hero] があるページだけ)。傾きが 0 のときだけ puppet を作る
         const figure = entry.querySelector("[data-window]");
         if (figure?.querySelector("[data-hero]")) {
-          hero = createHero(figure, { lang: document.documentElement.lang.startsWith("en") ? "en" : "ja", edition: document.documentElement.dataset.edition === "full" ? "full" : "mas", reduced, exclusive });
+          hero = createHero(figure, { lang, edition, reduced, exclusive });
         }
         rise = createRise(entry, {
           reduced,
@@ -91,6 +95,9 @@ try {
           onProgress: hero ? (_, { tilted }) => hero.setRisen(!tilted) : null,
         });
       }
+      // FEATURES の実演 (最後の章のあと 1 章目に戻って回り続ける)。入口と同じ exclusive に入れ、同時には進ませない
+      const featuresEl = document.querySelector("[data-features]")?.closest("section");
+      if (featuresEl) features = createFeatures(featuresEl, { lang, edition, reduced, exclusive });
       syncVideos(reduced);
     } catch (error) {
       fallBackToStatic(error);
@@ -99,8 +106,6 @@ try {
 
   start(reducedMotion.matches);
   reducedMotion.on(start);
-  const stage = document.querySelector("[data-stage]");
-  if (stage) stageHandle = createStage(stage);
   const nudge = document.getElementById("full-nudge");
   if (nudge) nudgeHandle = createFullNudge(nudge);
 } catch (error) {

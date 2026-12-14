@@ -1,0 +1,57 @@
+/* FEATURES の節 (features.js): 実演 (16:9) → 章の時間軸 → 今の章の説明 を上から並べる。
+   実演の中身 (偽デスクトップ) は hero/hero.css と app/app.css。ここは枠と並びだけ。
+   幅は節の幅いっぱい。ただし低い画面では実演と時間軸が 1 画面に入るよう、高さから幅を決める (ヘッダー + 時間軸 + 余白 ≈ 200px) */
+.stage { --features-w: min(100%, calc((100svh - 200px) * 16 / 9)); }
+
+.features__demo {
+  position: relative;
+  width: var(--features-w);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0d0d0f;                                  /* desk の地 (hero.css .desk) と同じ。組む前・JS なしの余白 */
+}
+html[data-edition="full"] .features__demo { background: #100e0c; }
+.features__host, .features-stage { position: absolute; inset: 0; }
+.features-stage { overflow: hidden; }
+.features-stage .desk { position: absolute; left: 0; top: 0; }
+.features__fallback { display: none; }
+html:not(.js) .features__fallback { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* 時間軸: 実演の直下。寸法は入口の時間軸 (hero.css .hero-timeline) に揃える。狭い幅で章の名前が入らないときも
+   入口と同じく帯ごとに省略 (…) され、今の章の名前は下の説明の見出しに出る */
+.features__rail {
+  width: var(--features-w);
+  min-height: 46px;
+  margin: 14px auto 0;
+  color: var(--text);
+}
+.features__rail .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
+html:not(.js) .features__rail { display: none; }
+
+/* 説明: 全部の章を同じ升に重ね、今の章だけ見せる (升の高さ = 一番長い章。章が替わってもページの下が動かない)。
+   見出し (章の名前) は広い幅でも出す: 帯の幅は章の長さに比例するので、短い章 (ドラッグ) は PC でもラベルが省略される */
+.features__info {
+  display: grid;
+  width: var(--features-w);
+  margin: 22px auto 0;
+  color: var(--text-2);
+}
+.features__info .pill-body { grid-area: 1 / 1; max-width: 46em; font-size: 15px; line-height: 1.7; }
+html.js .features__info .pill-body:not(.is-active) { visibility: hidden; }
+.features__name { margin: 0 0 6px; color: var(--text); font-size: 16px; font-weight: 650; }
+.pill-body p { margin: 0; }
+.pill-body .facts { margin-top: 10px; font-size: 14px; line-height: 1.6; }
+.pill-body .facts li { margin: 4px 0; }
+/* JS なし: 全部の章を見出しつきで縦に並べる */
+html:not(.js) .features__info { display: block; }
+html:not(.js) .features__info .pill-body + .pill-body { margin-top: 28px; }
+
+@media (max-width: 767px) {
+  .stage { --features-w: 100%; }
+  .features__demo { border-radius: 9px; }
+  .features__info .pill-body { font-size: 14px; }
+  .pill-body .facts { font-size: 13px; }
+}

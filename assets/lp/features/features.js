@@ -1,0 +1,112 @@
+// FEATURES の節: 実演 (16:9) → 章の時間軸 → 今の章の説明、を上から並べる。再生は demo/player.js に任せる。
+// 入口と違い、窓は傾かないので最初から作り、最後の章のあと 1 章目に戻って回り続ける (loop)。
+// 画面の外・タブ裏で止まるのは puppet の既定、入口と同時に進まないのは exclusive (main.js が 1 つ作って両方に渡す)。
+// 説明 (pill-body) は HTML に書いてあり、ここでは今の章のものに is-active を付けるだけ。
+// 版の機能に依る行 (data-needs) は HTML で hidden にしておき、その機能がある版でだけ出す (demo/edition.js の定数 1 つで決まる)
+import { createDemo } from "../demo/player.js";
+import { MAS_HAS_1_3, editionFeatures, badgeFor } from "../demo/edition.js";
+import { DATA } from "../app/data.js";
+import { mountDesktop, STAGE_TEXT } from "../hero/desktop.js";
+import { FEATURE_DAILY } from "./data.js";
+import { FEATURES_MAS, stepsMas, viewAtFeaturesMas } from "./script-mas.js";
+import { FEATURES_FULL, stepsFull, viewAtFeaturesFull } from "./script-full.js";
+
+// 実演の読み上げ (role="img" の aria-label)。章の名前はこの間に順に入る
+const LABEL = {
+  mas: {
+    ja: { head: "ClipDex の機能の実演。", sep: "、", tail: " の順に繰り返す。" },
+    en: { head: "ClipDex feature demo, looping through: ", sep: ", ", tail: "." },
+  },
+  full: {
+    ja: { head: "ClipDex FULL の機能の実演。", sep: "、", tail: " の順に繰り返す。" },
+    en: { head: "ClipDex FULL feature demo, looping through: ", sep: ", ", tail: "." },
+  },
+};
+
+const kindOf = (edition) => (edition === "full" ? "full" : "mas");
+
+/**
+ * 版と言語の台本。edition は "full" 以外 (html の "store" を含む) を App Store 版として扱う。
+ * @returns {{ kind: "mas" | "full", chapters: { label, at, info }[], script: { steps, chapters, viewAt } }}
+ */
+export function featuresConfig(edition, lang, { has13 = MAS_HAS_1_3 } = {}) {
+  const kind = kindOf(edition);
+  if (kind === "full") {
+    const chapters = FEATURES_FULL.chapters;
+    return { kind, chapters, script: { steps: stepsFull(lang), chapters, viewAt: viewAtFeaturesFull } };
+  }
+  const chapters = FEATURES_MAS.chapters;
+  return {
+    kind, chapters,
+    script: { steps: stepsMas(lang, { has13 }), chapters, viewAt: (state, api, data) => viewAtFeaturesMas(state, api, data, { has13 }) },
+  };
+}
+
+/** 実演の読み上げ 1 文 (章の名前を順に言う) */
+export function demoLabel(edition, lang, chapters) {
+  const t = LABEL[kindOf(edition)][lang === "en" ? "en" : "ja"];
+  return t.head + chapters.map((c) => c.label[lang]).join(t.sep) + t.tail;
+}
+
+/** 説明の欄: 章ごとに出すかどうか。範囲の外 (まだ章が決まっていない等) は 1 章目 */
+export function infoState(chapters, index) {
+  const at = index >= 0 && index < chapters.length ? index : 0;
+  return chapters.map((c, i) => ({ id: c.info, active: i === at }));
+}
+
+/** data-needs="<機能>" の行を出すか。editionFeatures に無い名前は出さない */
+export function needsMet(name, features) {
+  return Object.hasOwn(features, name) && features[name] === true;
+}
+
+/**
+ * @param section FEATURES の section。中身: div.features__demo[data-features] (> .features__host = 実演を組む所、
+ *   img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
+ * @returns {{ demo, destroy() }}
+ */
+export function createFeatures(section, { lang = "ja", edition = "mas", reduced = false, exclusive = null, has13 = MAS_HAS_1_3 } = {}) {
+  const host = section.querySelector("[data-features] .features__host");   // 静止画は host の外 (createDemo が host の中身を入れ替える)
+  const rail = section.querySelector(".features__rail");
+  const info = section.querySelector(".features__info");
+  if (!host || !rail || !info) throw new Error("features: [data-features] .features__host / .features__rail / .features__info が無い");
+  const { kind, chapters, script } = featuresConfig(edition, lang, { has13 });
+  const features = editionFeatures(kind, { has13 });
+  const data = { lang, text: STAGE_TEXT[lang], now: DATA[lang].now };
+
+  // 版の機能に依る行。HTML は公開中の App Store 版 (1.1) に合わせて hidden にしてあり、出す版でだけ外す (destroy で戻す)
+  const needs = [...info.querySelectorAll("[data-needs]")].map((el) => ({ el, hidden: el.hidden }));
+  for (const n of needs) n.el.hidden = !needsMet(n.el.dataset.needs, features);
+
+  const panels = new Map([...info.querySelectorAll(".pill-body")].map((el) => [el.id, el]));
+  const showInfo = (index) => {
+    for (const { id, active } of infoState(chapters, index)) panels.get(id)?.classList.toggle("is-active", active);
+  };
+  // 章の知らせは puppet の最初のフレームで来る。それまでも最初の絵 (1 章目) と同じ説明を出しておく
+  showInfo(0);
+
+  // createDemo は desk を組んだ直後 (同じタスクの中、最初の描画の前) に 1 章目の絵で update する。
+  // Finder・フォーム・ドラッグの影は組んだ時点では素のまま見える作りなので、この順でないと一瞬出る
+  const demo = createDemo(host, {
+    script,
+    mountDesk: (stage) => mountDesktop(stage, { lang, edition: kind, badges: badgeFor(kind, { has13 }), tier: "pro", features: true, daily: FEATURE_DAILY }),
+    data, lang, rail,
+    label: demoLabel(kind, lang, chapters),
+    loop: true,
+    reduced,
+    autostart: true,
+    observeResize: true,
+    stageClass: "features-stage",
+    name: "features",
+    onChapter: showInfo,
+    exclusive,
+  });
+
+  return {
+    get demo() { return demo; },
+    destroy() {
+      demo.destroy();
+      for (const el of panels.values()) el.classList.remove("is-active");
+      for (const n of needs) n.el.hidden = n.hidden;
+    },
+  };
+}

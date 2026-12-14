@@ -1,8 +1,9 @@
 import { openPage, sleep, deadline } from "./kit.mjs";
 import { riseState } from "../../assets/lp/rise.js";
-import { focusTransform } from "../../assets/lp/stage.js";
 import { TARGET } from "../../assets/lp/hero/script-mas.js";
 import { TARGET_FULL } from "../../assets/lp/hero/script-full.js";
+import { FEATURES_MAS } from "../../assets/lp/features/script-mas.js";
+import { FEATURES_FULL } from "../../assets/lp/features/script-full.js";
 // 4 ページの全項目で 482 秒 (2026-12-11、入口の実演の検査を足したあと)。既定の 10 分では 8 割を超えるので 15 分に
 deadline(15 * 60 * 1000, "probe");
 
@@ -13,8 +14,6 @@ const expectedEdition = new Map([
   ["/full/", "full"],
   ["/en/full/", "full"],
 ]);
-const expectedFeatures = new Map([["/", 5], ["/en/", 5], ["/full/", 8], ["/en/full/", 8]]);
-const firstFeature = new Map([["/", "history"], ["/en/", "history"], ["/full/", "autopaste"], ["/en/full/", "autopaste"]]);
 const STORE_PAGES = new Set(["/", "/en/"]);
 const RAF_COUNT = `(() => {
   let count = 0;
@@ -145,6 +144,10 @@ async function fit(base, path) {
 
 async function reduced(base, path) {
   return visit(base, path, { reduced: true, initScript: RAF_COUNT }, async (page) => {
+    // load のあと rise.js が 1 回だけ測り直す (rAF 1 回)。idle の直後だとこれが 3 秒の窓に入ることがあるので、
+    // load と、その 1 フレームが済んでから数え始める (FEATURES を足して load が遅れ、/en/ で 10 回に 4 回入った。2026-12-14)
+    await page.run(`await until(() => document.readyState === 'complete', 3000, 'load'); return true;`);
+    await sleep(100);
     const before = await page.ev(`({
       wall: document.querySelector('.wall__track')?.style.transform ?? '',
       count: window.__rafCount(),
@@ -203,7 +206,8 @@ async function reduced(base, path) {
 async function idle(base, path) {
   return visit(base, path, { initScript: RAF_COUNT }, async (page) => {
     const failures = [];
-    const end = await page.ev("document.querySelector('[data-rise]').offsetHeight + 100");
+    // 入口と FEATURES の 2 つの実演がどちらも画面の外 (FEATURES の節の下端より 100px 下) で測る
+    const end = await page.ev("(() => { const s = document.querySelector('[data-features]').closest('section'); return s.getBoundingClientRect().bottom + scrollY + 100; })()");
     await page.scrollTo(end);
     const offscreen = await page.ev("window.__rafCount()");
     await sleep(1000);
@@ -315,24 +319,20 @@ async function nojs(base, path) {
     })()`);
     const failures = [];
     if (state.js || state.h <= 0 || state.lede <= 0 || !state.image) failures.push(JSON.stringify(state));
-    const featureCount = expectedFeatures.get(path);
-    if (featureCount === undefined) failures.push(`機能数の期待値が未定義: ${path}`);
-    else {
-      const bodies = await page.ev(`[...document.querySelectorAll('.stage .pill-body')].map(el => el.getBoundingClientRect().height)`);
-      if (bodies.length !== featureCount || bodies.some((height) => height <= 0)) failures.push(`説明文=${JSON.stringify(bodies)} expected=${featureCount}`);
-      const images = await page.ev(`[...document.querySelectorAll('.stage .scene img')].length`);
-      for (let i = 0; i < images; i++) {
-        await page.ev(`document.querySelectorAll('.stage .scene img')[${i}].scrollIntoView({ block: 'center', behavior: 'instant' })`);
-        await sleep(100);
-        await page.idle();
-      }
-      const media = await page.ev(`({
-        images: [...document.querySelectorAll('.stage .scene img')].map(el => ({ complete: el.complete, width: el.naturalWidth })),
-        videos: [...document.querySelectorAll('.stage .scene video')].map(el => ({ poster: el.poster, time: el.currentTime }))
-      })`);
-      if (media.images.some((image) => !image.complete || image.width <= 0)) failures.push(`画像未読込=${JSON.stringify(media.images)}`);
-      if (media.videos.some((video) => !video.poster || video.time !== 0)) failures.push(`動画 poster=${JSON.stringify(media.videos)}`);
-    }
+    // FEATURES: 全部の章の説明が見出しつきで縦に並び、実演の代わりの静止画が読めている
+    const count = featureChapters(path).length;
+    const bodies = await page.ev(`[...document.querySelectorAll('.features__info .pill-body')].map(el => ({ height: el.getBoundingClientRect().height, name: el.querySelector('.features__name')?.getBoundingClientRect().height ?? 0 }))`);
+    if (bodies.length !== count || bodies.some((b) => b.height <= 0 || b.name <= 0)) failures.push(`説明文=${JSON.stringify(bodies)} expected=${count}`);
+    await page.ev(`document.querySelector('.features__fallback').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await sleep(100);
+    await page.idle();
+    const still = await page.ev(`(() => {
+      const img = document.querySelector('.features__fallback');
+      return { complete: img.complete, width: img.naturalWidth, height: img.getBoundingClientRect().height,
+        rail: document.querySelector('.features__rail').getBoundingClientRect().height };
+    })()`);
+    if (!still.complete || still.width <= 0 || still.height <= 0) failures.push(`静止画=${JSON.stringify(still)}`);
+    if (still.rail !== 0) failures.push(`JS なしで時間軸の場所が残っている ${still.rail}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   } finally {
@@ -340,263 +340,28 @@ async function nojs(base, path) {
   }
 }
 
-async function showStage(page) {
-  const top = await page.ev(`(() => {
-    const stage = document.querySelector('[data-stage]');
-    return stage.getBoundingClientRect().top + scrollY + 72;
-  })()`);
-  await page.scrollTo(top, { io: false });
-  await sleep(100);
-}
-
-async function stageState(page) {
-  return page.ev(`(() => ({
-    expanded: [...document.querySelectorAll('.stage .pill')].map(el => el.getAttribute('aria-expanded')),
-    active: document.querySelector('[data-stage]').dataset.activeFeature,
-    scenes: [...document.querySelectorAll('.stage .scene')].map(el => ({ id: el.dataset.scene, opacity: getComputedStyle(el).opacity })),
-    focus: document.activeElement?.dataset.feature ?? document.activeElement?.className ?? ''
-  }))()`);
-}
-
-async function stageKey(page, name) {
-  const keys = {
-    Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
-    Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
-    Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
-    Escape: { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
-  };
-  const key = keys[name];
-  const down = await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
-  const up = await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...key, text: undefined });
-  if (down.error || up.error) throw new Error(`key ${name}: ${down.error?.message ?? up.error?.message}`);
-}
-
-async function keyboard(base, path) {
-  return visit(base, path, {}, async (page) => {
-    const failures = [];
-    await showStage(page);
-    for (let i = 0; i < 20; i++) {
-      const focused = await page.ev("document.activeElement?.matches('.stage .pill') ?? false");
-      if (focused) break;
-      await stageKey(page, "Tab");
-    }
-    const first = await page.ev("document.activeElement?.dataset.feature");
-    if (first !== firstFeature.get(path)) failures.push(`Tab の最初=${first}`);
-    const checkOpen = async (label) => {
-      // 切り替えの完了を最大 600ms 待つ (動画の scene は再生開始の処理で数十 ms 遅れることがある)
-      let state;
-      for (let waited = 0; waited <= 600; waited += 50) {
-        await sleep(50);
-        state = await stageState(page);
-        if (state.scenes.find((scene) => scene.id === first)?.opacity === "1" &&
-            state.scenes.every((scene) => scene.id === first || scene.opacity === "0")) break;
-      }
-      if (state.active !== first || state.expanded.filter((value) => value === "true").length !== 1 ||
-          state.scenes.find((scene) => scene.id === first)?.opacity !== "1" ||
-          state.scenes.some((scene) => scene.id !== first && scene.opacity !== "0")) failures.push(`${label} 開く=${JSON.stringify(state)}`);
-    };
-    const checkClosed = async (label) => {
-      // 開くと同じく完了を最大 600ms 待つ (250ms 固定だと、フェードの最後の 1 フレーム = opacity 0.99x で判定してしまい、
-      // 数回に 1 回 NG になっていた。2026-11-13〜12-11 の既知のぶれ)
-      let state;
-      for (let waited = 0; waited <= 600; waited += 50) {
-        await sleep(50);
-        state = await stageState(page);
-        if (state.scenes.find((scene) => scene.id === "overview")?.opacity === "1" &&
-            state.scenes.every((scene) => scene.id === "overview" || scene.opacity === "0")) break;
-      }
-      if (state.active !== "overview" || state.expanded.some((value) => value !== "false") ||
-          state.focus !== first || state.scenes.find((scene) => scene.id === "overview")?.opacity !== "1" ||
-          state.scenes.some((scene) => scene.id !== "overview" && scene.opacity !== "0")) failures.push(`${label} 閉じる=${JSON.stringify(state)}`);
-    };
-    await stageKey(page, "Enter");
-    await checkOpen("Enter");
-    await stageKey(page, "Escape");
-    await checkClosed("Esc");
-    await stageKey(page, "Space");
-    await checkOpen("Space");
-    await stageKey(page, "Escape");
-    await checkClosed("Space→Esc");
-    await stageKey(page, "Enter");
-    await checkOpen("閉じるボタン前");
-    for (let i = 0; i < 10; i++) {
-      if (await page.ev("document.activeElement?.matches('.stage-close') ?? false")) break;
-      await stageKey(page, "Tab");
-    }
-    if (!(await page.ev("document.activeElement?.matches('.stage-close') ?? false"))) failures.push("Tab で閉じるボタンに到達しない");
-    else { await stageKey(page, "Enter"); await checkClosed("閉じるボタン"); }
-    await stageKey(page, "Enter");
-    await sleep(100);
-    await stageKey(page, "Escape");
-    await checkClosed("寄り途中の Esc");
-    if (page.errors.length) failures.push(errorsOf(page));
-    return failures.join("; ");
-  });
-}
-
-async function rapid(base, path) {
-  return visit(base, path, {}, async (page) => {
-    await showStage(page);
-    const buttons = await page.ev("[...document.querySelectorAll('.stage .pill')].map(el => el.dataset.feature)");
-    for (let i = 0; i < buttons.length; i++) {
-      await page.click(".stage .pill", i);
-      if (i < buttons.length - 1) await sleep(50);
-    }
-    await sleep(1000);
-    const state = await page.ev(`(() => {
-      const view = document.querySelector('.stage-view');
-      const scene = document.querySelector('.scene.is-active');
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(scene).transform);
-      return { active: document.querySelector('[data-stage]').dataset.activeFeature,
-        scenes: [...document.querySelectorAll('.stage .scene')].map(el => ({ id: el.dataset.scene, opacity: getComputedStyle(el).opacity })),
-        scene: { w: scene.offsetWidth, h: scene.offsetHeight, left: scene.offsetLeft, top: scene.offsetTop },
-        naturalWidth: scene.querySelector('img, video').naturalWidth || scene.querySelector('video')?.videoWidth,
-        dpr: devicePixelRatio, view: { w: view.clientWidth, h: view.clientHeight },
-        x: matrix.m41, y: matrix.m42, scale: matrix.m11 };
-    })()`);
-    const last = buttons.at(-1);
-    const focus = await page.ev(`document.querySelector('.pill[data-feature=${JSON.stringify(last)}]').dataset.focus`);
-    const [x, y, zoom] = focus.split(",").map(Number);
-    const expected = focusTransform(state.scene, state.view, { x, y, zoom, maxZoom: state.naturalWidth / (state.scene.w * state.dpr) });
-    const failures = [];
-    if (state.active !== last || state.scenes.find((scene) => scene.id === last)?.opacity !== "1" ||
-        state.scenes.some((scene) => scene.id !== last && scene.opacity !== "0")) failures.push(`最後の scene=${JSON.stringify(state)}`);
-    if (Math.abs(state.x - expected.x) > 2 || Math.abs(state.y - expected.y) > 2 || Math.abs(state.scale - expected.scale) > 0.02) failures.push(`寄り=${JSON.stringify(state)} expected=${JSON.stringify(expected)}`);
-    if (page.errors.length) failures.push(errorsOf(page));
-    return failures.join("; ");
-  });
-}
-
+// 幅を変える: 横あふれ 0、実演と時間軸が節の中に収まる (FEATURES 版の詳しい検査は Task 7)
 async function resize(base, path) {
   const page = await openPage({ url: new URL(path, base).href, width: 1280, height: 800 });
   try {
     await page.idle();
-    await showStage(page);
-    await page.click(".stage .pill", 0);
+    await showFeatures(page);
     const failures = [];
     for (const width of [1280, 900, 375]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: width < 768, screenWidth: width, screenHeight: 800 });
       await sleep(250);
       const state = await page.ev(`(() => {
-        const stage = document.querySelector('[data-stage]').getBoundingClientRect();
-        const view = document.querySelector('.stage-view').getBoundingClientRect();
+        const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; };
+        const section = document.querySelector('[data-features]').closest('section');
         return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          stage: { left: stage.left, right: stage.right }, view: { left: view.left, right: view.right },
-          active: document.querySelector('[data-stage]').dataset.activeFeature };
+          section: box(section), demo: box(document.querySelector('[data-features]')), rail: box(document.querySelector('.features__rail')) };
       })()`);
-      if (state.overflow !== 0 || state.view.left < state.stage.left - 1 || state.view.right > state.stage.right + 1 || state.active !== firstFeature.get(path)) failures.push(`${width}px ${JSON.stringify(state)}`);
+      const inside = (r) => r.left >= state.section.left - 1 && r.right <= state.section.right + 1;
+      if (state.overflow !== 0 || !inside(state.demo) || !inside(state.rail)) failures.push(`${width}px ${JSON.stringify(state)}`);
     }
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   } finally { page.close(); }
-}
-
-async function stable(base, path) {
-  return visit(base, path, { width: 1280, height: 800 }, async (page) => {
-    await showStage(page);
-    const snapshot = () => page.ev(`(() => {
-      const rect = (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
-      return { heading: rect(document.querySelector('.stage h2')),
-        pills: [...document.querySelectorAll('.stage .pill')].map(rect),
-        panel: rect(document.querySelector('.stage-info')) };
-    })()`);
-    const baseline = await snapshot();
-    const failures = [];
-    const compare = async (label) => {
-      const current = await snapshot();
-      for (const key of ["heading", "panel"]) {
-        if (current[key].some((value, index) => Math.abs(value - baseline[key][index]) > 0.5)) failures.push(`${label} ${key} moved ${JSON.stringify(current[key])}`);
-      }
-      current.pills.forEach((rect, index) => {
-        if (rect.some((value, axis) => Math.abs(value - baseline.pills[index][axis]) > 0.5)) failures.push(`${label} pill ${index} moved ${JSON.stringify(rect)}`);
-      });
-    };
-    const buttons = await page.ev("document.querySelectorAll('.stage .pill').length");
-    for (let i = 0; i < buttons; i++) {
-      await page.click(".stage .pill", i);
-      await sleep(250);
-      await compare(`open ${i}`);
-      const content = await page.ev(`(() => {
-        const panel = document.querySelector('.stage-info .pill-body.is-active');
-        return { client: panel?.clientHeight ?? 0, scroll: panel?.scrollHeight ?? 0 };
-      })()`);
-      if (content.scroll > content.client + 0.5) failures.push(`panel ${i} overflow=${JSON.stringify(content)}`);
-      await page.click(".stage .pill", i);
-      await compare(`close ${i}`);
-    }
-    if (page.errors.length) failures.push(errorsOf(page));
-    return failures.join("; ");
-  });
-}
-
-async function zoom(base, path) {
-  const page = await openPage({ width: 1440, height: 900 });
-  try {
-    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false, screenWidth: 1440, screenHeight: 900 });
-    await page.send("Page.navigate", { url: new URL(path, base).href });
-    await page.idle();
-    await showStage(page);
-    const buttons = await page.ev("[...document.querySelectorAll('.stage .pill')].map(el => el.dataset.feature)");
-    const failures = [];
-    for (let i = 0; i < buttons.length; i++) {
-      await page.click(".stage .pill", i);
-      await sleep(900);
-      const state = await page.ev(`(() => {
-        const view = document.querySelector('.stage-view');
-        const scene = document.querySelector('.scene.is-active');
-        const image = scene.querySelector('img, video');
-        const matrix = new DOMMatrixReadOnly(getComputedStyle(scene).transform);
-        const button = document.querySelector('.stage .pill[aria-expanded="true"]');
-        return { id: scene.dataset.scene, focus: button.dataset.focus,
-          scene: { w: scene.offsetWidth, h: scene.offsetHeight, left: scene.offsetLeft, top: scene.offsetTop },
-          view: { w: view.clientWidth, h: view.clientHeight }, naturalWidth: image.naturalWidth || image.videoWidth || Number(image.getAttribute('width')),
-          scale: matrix.m11, x: matrix.m41, y: matrix.m42, dpr: devicePixelRatio };
-      })()`);
-      const [x, y, requested] = state.focus.split(",").map(Number);
-      const maxZoom = state.naturalWidth / (state.scene.w * state.dpr);
-      const expected = focusTransform(state.scene, state.view, { x, y, zoom: requested, maxZoom });
-      const pixelRatio = state.scene.w * state.scale * state.dpr / state.naturalWidth;
-      console.log(`METRIC zoom ${path} ${state.id} focus=${x},${y} requested=${requested.toFixed(2)} effective=${state.scale.toFixed(3)} device/natural=${pixelRatio.toFixed(3)} clamped=${expected.clamped}`);
-      if (!state.naturalWidth || pixelRatio > 1.001) failures.push(`${state.id} device/natural=${pixelRatio}`);
-      if (expected.clamped) failures.push(`${state.id} focus clamped`);
-      if (Math.abs(state.x - expected.x) > 2 || Math.abs(state.y - expected.y) > 2 || Math.abs(state.scale - expected.scale) > 0.02) failures.push(`${state.id} actual=${JSON.stringify(state)} expected=${JSON.stringify(expected)}`);
-    }
-    if (page.errors.length) failures.push(errorsOf(page));
-    return failures.join("; ");
-  } finally { page.close(); }
-}
-
-async function video(base, path) {
-  if (STORE_PAGES.has(path)) return "";
-  const failures = [];
-  await visit(base, path, {}, async (page) => {
-    await showStage(page);
-    await page.click('.stage .pill[data-feature="autopaste"]');
-    await sleep(700);
-    const playing = await page.ev(`(() => {
-      const v = document.querySelector('.scene[data-scene="autopaste"] video');
-      return { paused: v.paused, time: v.currentTime, ready: v.readyState };
-    })()`);
-    if (playing.paused || playing.time <= 0) failures.push(`autopaste 再生=${JSON.stringify(playing)}`);
-    await page.click('.stage .pill[data-feature="autopaste"]');
-    const closed = await page.ev(`(() => {
-      const v = document.querySelector('.scene[data-scene="autopaste"] video');
-      return { paused: v.paused, time: v.currentTime };
-    })()`);
-    if (!closed.paused || closed.time !== 0) failures.push(`autopaste 停止=${JSON.stringify(closed)}`);
-    if (page.errors.length) failures.push(errorsOf(page));
-  });
-  await visit(base, path, { reduced: true }, async (page) => {
-    await showStage(page);
-    await page.click('.stage .pill[data-feature="autopaste"]');
-    const state = await page.ev(`(() => {
-      const v = document.querySelector('.scene[data-scene="autopaste"] video');
-      return { paused: v.paused, time: v.currentTime, poster: v.poster };
-    })()`);
-    if (!state.paused || state.time !== 0 || !state.poster) failures.push(`reduced poster=${JSON.stringify(state)}`);
-    if (page.errors.length) failures.push(errorsOf(page));
-  });
-  return failures.join("; ");
 }
 
 async function storeFacts(base, path) {
@@ -665,7 +430,7 @@ async function riseToEnd(page) {
   })()`);
   await page.scrollTo(end, { io: false });
   await page.run(`await until(() => document.querySelector('[data-hero-timeline]')?.classList.contains('is-shown') &&
-    !document.querySelector('.puppet-timeline__toggle')?.disabled, 3000, '時間軸'); return true;`);
+    !document.querySelector('[data-hero-timeline] .puppet-timeline__toggle')?.disabled, 3000, '時間軸'); return true;`);
 }
 
 async function pressKey(page, name) {
@@ -683,14 +448,14 @@ async function pressKey(page, name) {
 
 const HERO_STATE = `(() => {
   const fig = document.querySelector('[data-window]');
-  const scrub = document.querySelector('.puppet-timeline__scrub');
+  const scrub = document.querySelector('[data-hero-timeline] .puppet-timeline__scrub');
   const cursor = fig.querySelector('.hero-stage > :last-child');
   return { scene: fig.dataset.scene ?? null, time: Number(scrub?.value), max: Number(scrub?.max),
     cursor: cursor ? getComputedStyle(cursor).transform : null,
     focus: document.activeElement?.className ?? '',
-    bands: document.querySelectorAll('.puppet-timeline__band').length,
+    bands: document.querySelectorAll('[data-hero-timeline] .puppet-timeline__band').length,
     stack: !!fig.querySelector('[data-demo="stack"]'),
-    toggle: document.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') };
+    toggle: document.querySelector('[data-hero-timeline] .puppet-timeline__toggle')?.getAttribute('aria-label') };
 })()`;
 
 // 版ごとの実演: 章の数、ラベルを押したときの場面 [章の番号, 場面]、最後の場面、台本の的
@@ -701,8 +466,8 @@ const HERO = {
 
 // 実演を止めて、つまみ経由で時刻 x へ (range が step に丸めた値で seek する = 同じ x なら毎回同じ時刻)
 const HERO_SEEK = (x) => `(async () => {
-  const toggle = document.querySelector('.puppet-timeline__toggle');
-  const scrub = document.querySelector('.puppet-timeline__scrub');
+  const toggle = document.querySelector('[data-hero-timeline] .puppet-timeline__toggle');
+  const scrub = document.querySelector('[data-hero-timeline] .puppet-timeline__scrub');
   if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
   scrub.value = String(${x});
   scrub.dispatchEvent(new Event('input', { bubbles: true }));
@@ -714,7 +479,7 @@ const HERO_SEEK = (x) => `(async () => {
 // 正解は別のページで同じ時刻へ 2 回 seek した絵 (2 回目は DOM が揃った状態で測るので、古い DOM の影響を受けない)。
 // bfcache で戻れば止めた時刻のまま正解と同じ。読み直しなら、戻った直後の時刻で同じように引いた正解と同じ
 const PAUSE_NOW = `(async () => {
-  const toggle = document.querySelector('.puppet-timeline__toggle');
+  const toggle = document.querySelector('[data-hero-timeline] .puppet-timeline__toggle');
   if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
   await new Promise((r) => setTimeout(r, 200));
   return true;
@@ -736,7 +501,7 @@ async function heroBack(base, path) {
   try {
     await page.idle();
     await riseToEnd(page);
-    const max = await page.ev(`Number(document.querySelector('.puppet-timeline__scrub').max)`);
+    const max = await page.ev(`Number(document.querySelector('[data-hero-timeline] .puppet-timeline__scrub').max)`);
     await page.ev(HERO_SEEK(max * 0.55));
     before = await page.ev(HERO_STATE);
     await page.send("Page.navigate", { url: new URL("/privacy/", base).href });
@@ -767,7 +532,7 @@ async function heroSeek(base, path) {
   return visit(base, path, {}, async (page) => {
     const failures = [];
     await riseToEnd(page);
-    const max = await page.ev(`Number(document.querySelector('.puppet-timeline__scrub').max)`);
+    const max = await page.ev(`Number(document.querySelector('[data-hero-timeline] .puppet-timeline__scrub').max)`);
     const times = [];
     for (let t = max; t >= 0; t -= 0.5) times.push(Number(t.toFixed(3)));   // 後ろから
     for (let i = 0; i < 12; i++) times.push(Number(((i * 7.3) % max).toFixed(3)));   // 飛び飛び
@@ -789,7 +554,7 @@ async function heroSeek(base, path) {
 // 下まで戻ると続きから動く。狭い幅 (傾けない) は最初から時間軸が出ている (Astra 2026-12-11)
 async function heroRail(base, path) {
   const failures = [];
-  const T = `Number(document.querySelector('.puppet-timeline__scrub').value)`;
+  const T = `Number(document.querySelector('[data-hero-timeline] .puppet-timeline__scrub').value)`;
   const RAIL = `document.querySelector('[data-hero-timeline]').classList.contains('is-shown')`;
   await visit(base, path, {}, async (page) => {
     await riseToEnd(page);
@@ -847,7 +612,7 @@ async function heroHidden(base, path) {
     const failures = [];
     await riseToEnd(page);
     await sleep(500);
-    const time = () => page.ev(`Number(document.querySelector('.puppet-timeline__scrub').value)`);
+    const time = () => page.ev(`Number(document.querySelector('[data-hero-timeline] .puppet-timeline__scrub').value)`);
     // 隠す前に動いていること (止まったまま始まる回帰でも「隠している間は進まない」は通ってしまう)
     const t0 = await time(); await sleep(600); const t0b = await time();
     if (!(t0b > t0 + 0.3)) failures.push(`隠す前に動いていない ${t0}→${t0b}`);
@@ -894,14 +659,14 @@ async function hero(base, path) {
 
     // 章のラベル: 押すとその場面
     for (const [index, scene] of expect.labels) {
-      await page.ev(`document.querySelectorAll('.puppet-timeline__label')[${index}].click()`);
+      await page.ev(`document.querySelectorAll('[data-hero-timeline] .puppet-timeline__label')[${index}].click()`);
       const state = await page.ev(HERO_STATE);
       if (state.scene !== scene) failures.push(`章 ${index + 1} → ${state.scene} expected=${scene}`);
     }
 
     // キーボード: 最後のラベルから Tab でつまみへ、End / Home / ← で場面とカーソルが動く
-    await page.ev(`document.querySelector('.puppet-timeline__toggle').click()`);   // 止める
-    await page.ev(`[...document.querySelectorAll('.puppet-timeline__label')].at(-1).focus()`);
+    await page.ev(`document.querySelector('[data-hero-timeline] .puppet-timeline__toggle').click()`);   // 止める
+    await page.ev(`[...document.querySelectorAll('[data-hero-timeline] .puppet-timeline__label')].at(-1).focus()`);
     await pressKey(page, "Tab");
     const focused = await page.ev(HERO_STATE);
     if (!focused.focus.includes("puppet-timeline__scrub")) failures.push(`Tab でつまみに来ない focus=${focused.focus}`);
@@ -917,6 +682,75 @@ async function hero(base, path) {
     if (page.errors.length) failures.push(errorsOf(page));
   });
   return failures.join("; ");
+}
+
+// ---- FEATURES の実演 (assets/lp/features/features.js) ----
+const featureChapters = (path) => (STORE_PAGES.has(path) ? FEATURES_MAS : FEATURES_FULL).chapters;
+
+// FEATURES の実演を画面の真ん中へ (入口は画面の外)
+async function showFeatures(page) {
+  const y = await page.ev(`(() => {
+    const el = document.querySelector('[data-features]');
+    const r = el.getBoundingClientRect();
+    return r.top + scrollY - Math.max(0, (innerHeight - r.height) / 2);
+  })()`);
+  await page.scrollTo(y, { io: false });
+  await sleep(300);
+}
+
+const FEATURES_STATE = `(() => {
+  const rail = document.querySelector('.features__rail');
+  const scrub = rail?.querySelector('.puppet-timeline__scrub');
+  const active = [...document.querySelectorAll('.features__info .pill-body.is-active')];
+  return { time: Number(scrub?.value), max: Number(scrub?.max),
+    info: active.map((el) => el.id),
+    shown: active.map((el) => getComputedStyle(el).visibility),
+    toggle: rail?.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') ?? null };
+})()`;
+
+// 最後の章から 1 章目へ: 止まらずに戻り、説明の欄も 1 章目に戻る (Review Focus 2)
+async function featuresLoop(base, path) {
+  const chapters = featureChapters(path);
+  const first = chapters[0].info, last = chapters.at(-1).info;
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    const booted = await page.ev(FEATURES_STATE);
+    if (!(booted.max > 5)) return `時間軸が無い ${JSON.stringify(booted)}`;
+    // 最後の章のラベル = その章の頭で再生
+    await page.ev(`[...document.querySelectorAll('.features__rail .puppet-timeline__label')].at(-1).click()`);
+    await sleep(300);
+    const atLast = await page.ev(FEATURES_STATE);
+    if (atLast.info.length !== 1 || atLast.info[0] !== last || atLast.shown[0] !== "visible") failures.push(`最後の章の説明が出ない ${JSON.stringify(atLast)} (期待 ${last})`);
+    // つまみで終わりの 0.3 秒前へ (止めてから動かす) → 再生ボタン
+    await page.ev(`(async () => {
+      const rail = document.querySelector('.features__rail');
+      const toggle = rail.querySelector('.puppet-timeline__toggle');
+      const scrub = rail.querySelector('.puppet-timeline__scrub');
+      if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+      scrub.value = String(Number(scrub.max) - 0.3);
+      scrub.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 200));
+      toggle.click();
+      return true;
+    })()`);
+    const t0 = Date.now();
+    let wrapped = null;
+    while (Date.now() - t0 < 1200) {
+      const s = await page.ev(FEATURES_STATE);
+      if (s.time < 1.5 && s.info[0] === first) { wrapped = s; break; }
+      await sleep(50);
+    }
+    if (!wrapped) failures.push(`1.2 秒以内に 1 章目へ戻らない ${JSON.stringify(await page.ev(FEATURES_STATE))} (期待 ${first})`);
+    else {
+      if (wrapped.info.length !== 1 || wrapped.shown[0] !== "visible") failures.push(`1 章目の説明が出ない ${JSON.stringify(wrapped)}`);
+      await sleep(500);
+      const later = await page.ev(FEATURES_STATE);
+      if (!(later.time > wrapped.time)) failures.push(`戻ったあと止まっている ${wrapped.time} → ${later.time}`);
+    }
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
 }
 
 async function measureFrames(base, path, withoutWall) {
@@ -988,7 +822,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, keyboard, rapid, resize, stable, zoom, video, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, frames, featuresLoop };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));
