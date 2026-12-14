@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { featuresConfig, demoLabel, infoState, needsMet, createLiveGate, USER_ANNOUNCE_MS } from "../../assets/lp/features/features.js";
+import { featuresConfig, demoLabel, infoState, needsMet, createLiveGate, USER_ANNOUNCE_MS, chapterStillTime, STILL_TAIL } from "../../assets/lp/features/features.js";
 import { editionFeatures } from "../../assets/lp/demo/edition.js";
 
 const MAS_IDS = ["history", "registered", "drag", "search", "picker", "report"];
@@ -135,4 +135,41 @@ test("createLiveGate: 操作が無ければ off、操作の直後だけ polite�
 
 test("createLiveGate: 窓の長さは 1 秒未満 (自動の章替わりを利用者の操作と取り違えない)", () => {
   assert.ok(USER_ANNOUNCE_MS > 0 && USER_ANNOUNCE_MS < 1000, String(USER_ANNOUNCE_MS));
+});
+
+// reduced で章のラベルを押したときの止めた場面 (spec「時間軸で章を選ぶと、その章の止めた場面になる」)
+const STILL_CHAPTERS = [{ at: "a" }, { at: "b" }, { at: "c" }];
+const marks = { a: 0, still: 2, b: 5, c: 9 };
+const markOf = (name) => marks[name] ?? NaN;
+
+test("chapterStillTime: 章の中に still の合図があればそこ (1 章目 = 読み込んだときの止めた絵と同じ)", () => {
+  assert.equal(chapterStillTime(0, STILL_CHAPTERS, markOf, 12), 2);
+});
+
+test("chapterStillTime: still の無い章は、章の終わりの少し前 (その章でしたことの結果)。最後の章は尺の終わりの少し前", () => {
+  assert.ok(STILL_TAIL > 0 && STILL_TAIL < 0.2);
+  assert.equal(chapterStillTime(1, STILL_CHAPTERS, markOf, 12), 9 - STILL_TAIL);
+  assert.equal(chapterStillTime(2, STILL_CHAPTERS, markOf, 12), 12 - STILL_TAIL);
+});
+
+test("chapterStillTime: 章の頭より前にはならない。範囲の外の番号は 1 章目", () => {
+  assert.equal(chapterStillTime(0, [{ at: "a" }, { at: "b" }], (n) => ({ a: 0, b: 0.02 })[n] ?? NaN, 12), 0);
+  assert.equal(chapterStillTime(-1, STILL_CHAPTERS, markOf, 12), 2);
+  assert.equal(chapterStillTime(7, STILL_CHAPTERS, markOf, 12), 2);
+});
+
+test("chapterStillTime: 実際の台本で、止めた場面はどの章でもその章の中", () => {
+  for (const edition of ["mas", "full"]) {
+    for (const lang of ["ja", "en"]) {
+      const { chapters } = featuresConfig(edition, lang);
+      // 章の頭を 10 秒刻みの仮の時刻に置く (still は 1 章目の 3 秒目)
+      const m = Object.fromEntries(chapters.map((c, i) => [c.at, i * 10]));
+      m.still = 3;
+      const mark = (n) => m[n] ?? NaN;
+      chapters.forEach((_, i) => {
+        const t = chapterStillTime(i, chapters, mark, chapters.length * 10);
+        assert.ok(t >= i * 10 && t < (i + 1) * 10, `${edition}/${lang} 章 ${i}: ${t}`);
+      });
+    }
+  }
 });

@@ -3,7 +3,7 @@
 // 画面の外・タブ裏で止まるのは puppet の既定、入口と同時に進まないのは exclusive (main.js が 1 つ作って両方に渡す)。
 // 説明 (pill-body) は HTML に書いてあり、ここでは今の章のものに is-active を付けるだけ。
 // 版の機能に依る行 (data-needs) は HTML で hidden にしておき、その機能がある版でだけ出す (demo/edition.js の定数 1 つで決まる)
-import { createDemo } from "../demo/player.js";
+import { createDemo, chapterIndexAt } from "../demo/player.js";
 import { MAS_HAS_1_3, editionFeatures, badgeFor } from "../demo/edition.js";
 import { DATA } from "../app/data.js";
 import { mountDesktop, STAGE_TEXT } from "../hero/desktop.js";
@@ -72,6 +72,27 @@ export function createLiveGate({ now = () => performance.now(), windowMs = USER_
   };
 }
 
+// reduced で章を押したときの止めた場面: still の無い章は、終わりのこの秒数だけ前 (次の章の頭の絵にならないように)
+export const STILL_TAIL = 0.05;
+
+/**
+ * reduced のとき、章 index の止めた場面の時刻 (spec「時間軸で章を選ぶと、その章の止めた場面になる」)。
+ * 章の中に still の合図があればそこ (1 章目 = 読み込んだときの止めた絵と同じ)。無ければ章の終わりの少し前
+ * (その章でしたことの結果が出ている所)。章の頭より前にはしない。範囲の外の番号は 1 章目
+ */
+export function chapterStillTime(index, chapters, markTime, duration, { still = "still" } = {}) {
+  const i = index >= 0 && index < chapters.length ? index : 0;
+  const start = markTime(chapters[i].at);
+  let end = duration;
+  for (let j = i + 1; j < chapters.length; j++) {
+    const t = markTime(chapters[j].at);
+    if (Number.isFinite(t) && t > start) { end = t; break; }
+  }
+  const s = markTime(still);
+  if (Number.isFinite(s) && s >= start && s < end) return s;
+  return Math.max(start, end - STILL_TAIL);
+}
+
 /**
  * @param section FEATURES の section。中身: div.features__demo[data-features] (> .features__host = 実演を組む所、
  *   img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
@@ -112,7 +133,7 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
     mountDesk: (stage) => mountDesktop(stage, { lang, edition: kind, badges: badgeFor(kind, { has13 }), tier: "pro", features: true, daily: FEATURE_DAILY }),
     data, lang, rail,
     label: demoLabel(kind, lang, chapters),
-    loop: true,
+    loop: !reduced,   // reduced: 再生ボタンで流しても最後で止まる (入口と同じ)。回り続けない
     reduced,
     autostart: true,
     observeResize: true,
@@ -122,9 +143,22 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
     exclusive,
   });
 
+  // reduced: 章のラベルを押したら、その章の止めた場面で止める (時間軸は「頭へ飛んで再生」するので、同じ click の泡立ちで止め直す。
+  // 次のフレームより前なので 1 フレームも進まない)。止めたのは利用者の操作なので、排他が番を戻しても動かない
+  const onReducedChapter = (e) => {
+    const puppet = demo.puppet;
+    if (!puppet || !(e.target instanceof Element) || !e.target.closest(".puppet-timeline__label")) return;
+    const mark = (at) => puppet.markTime(at);
+    const i = chapterIndexAt(puppet.time, script.chapters, mark);
+    puppet.pause();
+    puppet.seek(chapterStillTime(i, script.chapters, mark, puppet.duration));
+  };
+  if (reduced) rail.addEventListener("click", onReducedChapter);
+
   return {
     get demo() { return demo; },
     destroy() {
+      rail.removeEventListener("click", onReducedChapter);
       demo.destroy();
       for (const type of USER_EVENTS) rail.removeEventListener(type, onUser, true);
       if (liveWas === null) info.removeAttribute("aria-live"); else info.setAttribute("aria-live", liveWas);

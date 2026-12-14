@@ -1118,7 +1118,8 @@ async function featuresHeading(base, path) {
   });
 }
 
-// prefers-reduced-motion: FEATURES は自分では 1 フレームも進めず、章ごとの静止画を出す。章のラベルを押すとその章の絵になる
+// prefers-reduced-motion: FEATURES は自分では 1 フレームも進めず、止めた場面を出す。章のラベルを押すと、その章の止めた場面になって
+// そこで止まる (spec「時間軸で章を選ぶと、その章の止めた場面になる」。最後の章を押しても 1 章目へ回らない)。再生ボタンは利用者の再生なので進む
 async function featuresReduced(base, path) {
   const chapters = featureChapters(path);
   return visit(base, path, { reduced: true, initScript: RAF_COUNT }, async (page) => {
@@ -1128,28 +1129,48 @@ async function featuresReduced(base, path) {
     await sleep(300);
     const STILL = `({ state: ${FEATURES_STATE}, scene: document.querySelector('.features-stage [data-scene]')?.dataset.scene ?? null,
       toggle: ${F_RAIL}.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') ?? '',
-      cursor: getComputedStyle(document.querySelector('.features-stage .puppet-cursor')).transform })`;
-    const before = await page.ev(`({ ...${STILL}, count: window.__rafCount() })`);
+      band: [...${F_RAIL}.querySelectorAll('.puppet-timeline__band')].findIndex((b) => b.classList.contains('is-current')),
+      ends: [...${F_RAIL}.querySelectorAll('.puppet-timeline__band')].map((b) => Number(b.style.flexGrow)).map((g, i, a) => a.slice(0, i + 1).reduce((x, y) => x + y, 0)),
+      step: Number(${F_SCRUB}.step),
+      cursor: getComputedStyle(document.querySelector('.features-stage .puppet-cursor')).transform, count: window.__rafCount() })`;
+    const before = await page.ev(STILL);
     await sleep(2500);
-    const after = await page.ev(`({ ...${STILL}, count: window.__rafCount() })`);
+    const after = await page.ev(STILL);
     if (after.count !== before.count) failures.push(`rAF=${after.count - before.count}/2.5s`);
     if (after.state.time !== before.state.time || after.cursor !== before.cursor) failures.push(`自分で進んでいる ${JSON.stringify({ before: before.state.time, after: after.state.time })}`);
     if (/一時停止|Pause/.test(after.toggle)) failures.push(`reduced なのに再生している ${after.toggle}`);
     if (!after.scene || !after.state.info.length) failures.push(`静止画が出ていない ${JSON.stringify(after)}`);
-    // 章のラベル: 押すとその章の説明と絵になる
+    // 章のラベル: 押すとその章の説明と止めた場面になり、そこから 1 フレームも進まない (最後の章も 1 章目へ回らない)
     const seen = [after.scene];
-    for (const i of [2, 1, chapters.length - 1]) {
+    for (const i of [2, 1, chapters.length - 1, 0]) {
       await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[${i}].click()`);
       await sleep(300);
       const s = await page.ev(STILL);
-      if (s.state.info[0] !== chapters[i].info) failures.push(`章 ${i + 1} の説明 ${JSON.stringify(s.state.info)} 期待 ${chapters[i].info}`);
+      await sleep(2000);
+      const later = await page.ev(STILL);
+      if (s.state.info[0] !== chapters[i].info || s.band !== i) failures.push(`章 ${i + 1}: 説明 ${JSON.stringify(s.state.info)} 帯 ${s.band} 期待 ${chapters[i].info} / ${i}`);
+      if (/一時停止|Pause/.test(s.toggle)) failures.push(`章 ${i + 1} を押したら再生している ${s.toggle}`);
+      if (later.state.time !== s.state.time || later.count !== s.count || later.band !== i || later.state.info[0] !== chapters[i].info) {
+        failures.push(`章 ${i + 1} を押したあと止まらない ${JSON.stringify({ t: [s.state.time, later.state.time], rAF: later.count - s.count, band: later.band, info: later.state.info })}`);
+      }
+      // 止めた場面: 1 章目は still の合図、ほかは章の終わり (結果が出ている所)。つまみの値は刻み (step) に丸まる
+      if (i > 0 && Math.abs(s.state.time - s.ends[i]) > s.step + 1e-6) failures.push(`章 ${i + 1} の止めた場面が章の終わりでない t=${s.state.time} 終わり=${s.ends[i]}`);
       seen.push(s.scene);
     }
     if (new Set(seen).size < 3) failures.push(`章を押しても絵が変わらない ${JSON.stringify(seen)}`);
-    // 押したあとは利用者が選んだ再生なので進む (入口と同じ)。止めておく
-    const t0 = await page.ev(F_TIME); await sleep(800);
-    if (!(await page.ev(F_TIME) > t0 + 0.3)) failures.push("章を押したあと再生が進まない");
+    // 1 章目を押したら読み込んだときと同じ止めた絵 (still) に戻る
+    const back = await page.ev(STILL);
+    if (back.state.time !== after.state.time) failures.push(`1 章目の止めた場面が読み込み時と違う ${after.state.time} → ${back.state.time}`);
+    // 再生ボタンは利用者の再生: 進む。止めておく
     await page.ev(`${F_RAIL}.querySelector('.puppet-timeline__toggle').click()`);
+    const t0 = await page.ev(F_TIME); await sleep(800);
+    if (!(await page.ev(F_TIME) > t0 + 0.3)) failures.push("再生ボタンを押しても進まない");
+    // 再生しても最後で止まる (reduced は回り続けない): 終わりの 0.5 秒前から流して 1.5 秒
+    await page.ev(FEATURES_SEEK(`Number(${F_SCRUB}.max) - 0.5`));
+    await page.ev(`${F_RAIL}.querySelector('.puppet-timeline__toggle').click()`);
+    await sleep(1500);
+    const end = await page.ev(STILL);
+    if (end.state.time < end.state.max - end.step - 1e-6 || !/もう一度再生|Replay/.test(end.toggle)) failures.push(`reduced で最後まで流したら 1 章目へ回った ${JSON.stringify({ t: end.state.time, max: end.state.max, toggle: end.toggle })}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   });
