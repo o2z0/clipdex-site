@@ -79,14 +79,46 @@ export function createDemo(host, {
     try { puppet.play(); } finally { resuming = false; }
   }
 
-  // 再生 / 停止のたびに呼ばれる。止まっていたものが動き出したら、利用者の再生なら理由を捨て、排他に番を確かめさせる
+  // 再生 / 停止のたびに呼ばれる。止まっていたものが動き出したら、利用者の再生なら理由を捨て、排他に番を確かめさせる。
+  // 時間軸を操作している最中 (gesture) は確かめない: 操作の終わりに claim で番を取る (先に確かめると一度止め直してしまう)
   function watch(api) {
     const playing = !!api.playing;
     if (playing && !wasPlaying) {
       if (!resuming) holds.clear();
-      if (exclusive) queueMicrotask(() => exclusive.check());   // 次のフレームより前 (puppet の知らせの外で止め直す)
+      if (exclusive && !gesture) queueMicrotask(() => exclusive.check());   // 次のフレームより前 (puppet の知らせの外で止め直す)
     }
     wasPlaying = playing;
+  }
+
+  // 利用者の操作 (再生ボタン・章のラベル・つまみ) を時間軸の要素の出来事で拾う (puppet/timeline.js は直さない)。
+  // 捕捉で「操作中」の印を付け、時間軸の処理 (再生・飛ぶ・止める) が済んだ泡立ちで claim して番を取る。
+  // つまみは掴んだ時点で時間軸が止める = 利用者が止めたのと同じなので、理由を捨てる (claim しても勝手には動かない)
+  let gesture = false;
+  const USER_EVENTS = ["click", "pointerdown", "input"];
+  // ボタン (再生・章) は click だけ。pointerdown で claim すると、印つきで止まっていたものが動き出してから click の
+  // 「再生中なら止める」に当たってしまう。つまみ (range) は掴んだ・動かした・押した、のどれでも
+  const isControl = (e) => {
+    if (!(e.target instanceof Element) || !rail.contains(e.target)) return false;
+    if (e.target.closest("input")) return true;
+    return e.type === "click" && !!e.target.closest("button");
+  };
+  const onCapture = (e) => {
+    if (!isControl(e)) return;
+    gesture = true;
+    if (e.target.closest("input")) holds.clear();
+    setTimeout(() => { if (gesture) { gesture = false; exclusive?.check(); } });   // 泡立ちが来なかったときの保険
+  };
+  const onBubble = (e) => {
+    if (!gesture || !isControl(e)) return;
+    gesture = false;
+    exclusive?.claim(name);
+  };
+  function listenRail(on) {
+    if (!exclusive || !rail) return;
+    for (const type of USER_EVENTS) {
+      rail[on ? "addEventListener" : "removeEventListener"](type, onCapture, true);
+      rail[on ? "addEventListener" : "removeEventListener"](type, onBubble);
+    }
   }
 
   function start() {
@@ -124,6 +156,7 @@ export function createDemo(host, {
       chapters: script.chapters.map((c) => ({ label: c.label[lang], at: c.at })),
       texts: TEXTS[lang],
     });
+    listenRail(true);
     stale = false;
     wasPlaying = puppet.playing;
     unwatch = puppet.subscribe(watch);
@@ -162,6 +195,7 @@ export function createDemo(host, {
     get playing() { return !!puppet?.playing; },
     destroy() {
       leave?.();
+      listenRail(false);
       unwatch?.();
       ro?.disconnect();
       timeline?.destroy();
