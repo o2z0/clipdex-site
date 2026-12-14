@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_TEXT, LAYOUT, SPACE, KEY_GLYPHS } from "../../assets/lp/hero/desktop.js";
 import { readFileSync } from "node:fs";
-import { lerpPoint, formView, collectedCount } from "../../assets/lp/hero/features-desk.js";
+import { formView } from "../../assets/lp/hero/features-desk.js";
 import { stackLines } from "../../assets/lp/app/stack-panel.js";
 import { DATA } from "../../assets/lp/app/data.js";
 
@@ -26,14 +26,6 @@ test("Finder とフォームの置き場が 1280×720 に収まる", () => {
   }
 });
 
-test("lerpPoint: 端点と中間、範囲外は端に止める", () => {
-  assert.deepEqual(lerpPoint({ x: 0, y: 100 }, { x: 200, y: 0 }, 0), { x: 0, y: 100 });
-  assert.deepEqual(lerpPoint({ x: 0, y: 100 }, { x: 200, y: 0 }, 0.5), { x: 100, y: 50 });
-  assert.deepEqual(lerpPoint({ x: 0, y: 100 }, { x: 200, y: 0 }, 1), { x: 200, y: 0 });
-  assert.deepEqual(lerpPoint({ x: 0, y: 0 }, { x: 10, y: 10 }, 2), { x: 10, y: 10 });
-  assert.deepEqual(lerpPoint({ x: 0, y: 0 }, { x: 10, y: 10 }, -1), { x: 0, y: 0 });
-});
-
 test("formView: 貼った件数の分だけ上の欄から埋まり、次の欄にフォーカス", () => {
   const items = ["a", "b", "c"];
   assert.deepEqual(formView(items, 0), { values: ["", "", ""], focus: 0 });
@@ -41,14 +33,6 @@ test("formView: 貼った件数の分だけ上の欄から埋まり、次の欄�
   assert.deepEqual(formView(items, 3), { values: ["a", "b", "c"], focus: null });
   assert.deepEqual(formView(items, 9), { values: ["a", "b", "c"], focus: null });
   assert.deepEqual(formView(["a"], 1), { values: ["a", "", ""], focus: 1 });   // 積んだ分が足りなくても欄は 3 つ
-});
-
-test("collectedCount: 時刻までにコピーされた件数", () => {
-  const times = [1, 2.5, 4];
-  assert.equal(collectedCount(times, 0.9), 0);
-  assert.equal(collectedCount(times, 1), 1);
-  assert.equal(collectedCount(times, 3), 2);
-  assert.equal(collectedCount(times, 99), 3);
 });
 
 test("stackLines: 集める最中は空でも「コピーすると積まれます」、選んで積んだ空は「すべて貼り付けました」", () => {
