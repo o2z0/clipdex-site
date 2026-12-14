@@ -2,10 +2,12 @@ import { openPage, sleep, deadline } from "./kit.mjs";
 import { riseState } from "../../assets/lp/rise.js";
 import { TARGET } from "../../assets/lp/hero/script-mas.js";
 import { TARGET_FULL } from "../../assets/lp/hero/script-full.js";
-import { FEATURES_MAS } from "../../assets/lp/features/script-mas.js";
+import { FEATURES_MAS, FEATURE_TARGET, FULL_ONLY_TARGETS } from "../../assets/lp/features/script-mas.js";
+import { execFileSync } from "node:child_process";
 import { FEATURES_FULL } from "../../assets/lp/features/script-full.js";
-// 4 ページの全項目で 482 秒 (2026-12-11、入口の実演の検査を足したあと)。既定の 10 分では 8 割を超えるので 15 分に
-deadline(15 * 60 * 1000, "probe");
+// 4 ページの全項目で 482 秒 (2026-12-11、入口の実演の検査を足したあと) → 733 秒 (2026-12-15、FEATURES の検査を足したあと)。
+// 15 分では 8 割を超えるので 20 分に
+deadline(20 * 60 * 1000, "probe");
 
 const usage = "Usage: node tests/cdp/probe.mjs <base-url> [--only <name>] [--pages / /full/ …]";
 const expectedEdition = new Map([
@@ -829,6 +831,398 @@ async function featuresLoop(base, path) {
   });
 }
 
+// ---- FEATURES の実演の検査 (Task 7) ----
+const F_RAIL = `document.querySelector('.features__rail')`;
+const F_SCRUB = `${F_RAIL}.querySelector('.puppet-timeline__scrub')`;
+const F_TIME = `Number(${F_SCRUB}.value)`;
+const H_TIME = `Number(document.querySelector('[data-hero-timeline] .puppet-timeline__scrub').value)`;
+const JAPANESE = /[぀-ヿ一-鿿]/;
+
+// FEATURES の実演を止めて (利用者が止めたのと同じ) つまみ経由で時刻 x へ。x を丸めるのは range の step
+const FEATURES_SEEK = (x) => `(async () => {
+  const toggle = ${F_RAIL}.querySelector('.puppet-timeline__toggle');
+  if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+  const scrub = ${F_SCRUB};
+  scrub.value = String(${x});
+  scrub.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 150));
+  return true;
+})()`;
+
+// 的の中心とカーソルの先 (矢印の画像の左上から ARROW_HOT = [3, 2])。FEATURES の実演の中だけを見る
+const CURSOR_TIP = `(() => { const r = document.querySelector('.features-stage .puppet-cursor').getBoundingClientRect(); return [r.left + 3, r.top + 2]; })()`;
+const targetCenter = (selectorExpr) => `(() => {
+  const el = document.querySelector('.features-stage ' + ${selectorExpr});
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  return b.width > 0 && getComputedStyle(el).visibility !== 'hidden' ? [b.x + b.width / 2, b.y + b.height / 2] : null;
+})()`;
+
+const featureTargets = (path) => Object.entries(FEATURE_TARGET).filter(([key]) => !(STORE_PAGES.has(path) && FULL_ONLY_TARGETS.includes(key)));
+
+// 節を画面に入れると再生が進む / 台本の的が全部 .features-stage の中にある / 章のラベル / キーボード (入口の hero と同じ形)
+async function features(base, path) {
+  const chapters = featureChapters(path);
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    const booted = await page.ev(FEATURES_STATE);
+    if (!(booted.max > 5) || await page.ev(`${F_RAIL}.querySelectorAll('.puppet-timeline__band').length`) !== chapters.length) failures.push(`boot ${JSON.stringify(booted)}`);
+    // 台本の的が全部 DOM にある (無いと track の的は黙って仮の点 guess に向かう)。.features-stage の中を探す (入口の窓にあるものを拾わない)
+    const missing = await page.ev(`(() => ${JSON.stringify(featureTargets(path).map(([, s]) => s))}.filter((sel) => !document.querySelector('.features-stage ' + sel)))()`);
+    if (missing.length) failures.push(`台本の的が .features-stage に無い ${missing.join(" / ")}`);
+    await sleep(600);
+    const later = await page.ev(FEATURES_STATE);
+    if (!(later.time > booted.time + 0.3)) failures.push(`再生が進まない ${booted.time} → ${later.time}`);
+
+    // 章のラベル: 押すとその章の説明が出て、場面 (desk の data-scene) がその章のものになる
+    const scenes = [];
+    for (let i = 0; i < chapters.length; i++) {
+      await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[${i}].click()`);
+      await sleep(250);
+      const s = await page.ev(`({ state: ${FEATURES_STATE}, scene: document.querySelector('.features-stage [data-scene]')?.dataset.scene ?? null })`);
+      if (s.state.info.length !== 1 || s.state.info[0] !== chapters[i].info || s.state.shown[0] !== "visible") failures.push(`章 ${i + 1} の説明 ${JSON.stringify(s.state.info)} 期待 ${chapters[i].info}`);
+      scenes.push(s.scene);
+    }
+    if (new Set(scenes).size < Math.min(chapters.length, 4)) failures.push(`章を押しても場面が変わらない ${JSON.stringify(scenes)}`);
+
+    // キーボード: 最後のラベルから Tab でつまみへ、End / Home / ← で時刻が動く。止めるのは利用者の止め (再生ボタン)
+    await page.ev(`${F_RAIL}.querySelector('.puppet-timeline__toggle').click()`);
+    await page.ev(`[...document.querySelectorAll('.features__rail .puppet-timeline__label')].at(-1).focus()`);
+    await pressKey(page, "Tab");
+    const focus = await page.ev(`document.activeElement?.className ?? ''`);
+    if (!focus.includes("puppet-timeline__scrub")) failures.push(`Tab でつまみに来ない focus=${focus}`);
+    await pressKey(page, "End");
+    await sleep(150);
+    const end = await page.ev(FEATURES_STATE);
+    if (Math.abs(end.time - end.max) > 1e-6 || end.info[0] !== chapters.at(-1).info) failures.push(`End → ${JSON.stringify(end)}`);
+    await pressKey(page, "ArrowLeft");
+    await sleep(150);
+    const left = await page.ev(FEATURES_STATE);
+    if (!(left.time < end.time)) failures.push(`← で戻らない ${end.time} → ${left.time}`);
+    await pressKey(page, "Home");
+    await sleep(150);
+    const home = await page.ev(FEATURES_STATE);
+    if (home.time !== 0 || home.info[0] !== chapters[0].info) failures.push(`Home → ${JSON.stringify(home)}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 入口と FEATURES は同時に進まない: 入口の終わりから FEATURES の頭までを 10 か所に止め、各位置の 1 秒で 2 つのつまみの値を読む。
+// 両方が 0.2 秒以上進んだ位置が 0 (Review Focus 1)。もう 1 つ: 入口を利用者が止める → FEATURES が番を取る → 戻っても入口は止めたまま
+async function featuresExclusive(base, path) {
+  const failures = [];
+  await visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    await riseToEnd(page);
+    const start = await page.ev(`scrollY`);
+    const end = await page.ev(`document.querySelector('[data-features]').getBoundingClientRect().top + scrollY`);
+    const advanced = { hero: 0, features: 0 };
+    for (let i = 0; i < 10; i++) {
+      const y = Math.round(start + (end - start) * i / 9);
+      await page.scrollTo(y, { io: false });
+      await sleep(i === 0 ? 100 : 450);   // 最初の位置は入口がまだ動いている間に測る (入口は最後で止まる)
+      const v = await page.ev(`(async () => {
+        const read = () => ({ hero: ${H_TIME}, features: ${F_TIME} });
+        const a = read();
+        await new Promise((r) => setTimeout(r, 1000));
+        const b = read();
+        return { hero: b.hero - a.hero, features: b.features - a.features };
+      })()`);
+      if (v.hero >= 0.2) advanced.hero++;
+      if (v.features >= 0.2) advanced.features++;
+      if (v.hero >= 0.2 && v.features >= 0.2) failures.push(`位置 ${i + 1}/10 (y=${y}) で両方進んだ 入口 +${v.hero.toFixed(2)} FEATURES +${v.features.toFixed(2)}`);
+    }
+    // 検査が空振りでない: どちらも「自分の番」では進む
+    if (advanced.hero < 1) failures.push("どの位置でも入口が進まない (検査が空振り)");
+    if (advanced.features < 1) failures.push("どの位置でも FEATURES が進まない (検査が空振り)");
+    if (page.errors.length) failures.push(errorsOf(page));
+  });
+  await visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    await riseToEnd(page);
+    const start = await page.ev(`scrollY`);
+    await page.ev(`document.querySelector('[data-hero-timeline] .puppet-timeline__toggle').click()`);   // 利用者が入口を止める
+    await sleep(300);
+    const paused = await page.ev(`({ t: ${H_TIME}, label: document.querySelector('[data-hero-timeline] .puppet-timeline__toggle').getAttribute('aria-label') })`);
+    await sleep(500);
+    if (!/再生|Play/.test(paused.label) || Math.abs(await page.ev(H_TIME) - paused.t) > 0.01) failures.push(`入口を止められない ${JSON.stringify(paused)}`);
+    await showFeatures(page);   // FEATURES が番を取る
+    await sleep(500);
+    const f0 = await page.ev(F_TIME); await sleep(700); const f1 = await page.ev(F_TIME);
+    if (!(f1 > f0 + 0.3)) failures.push(`入口を止めても FEATURES が進まない ${f0} → ${f1} (検査が空振り)`);
+    await page.scrollTo(start, { io: false });   // 入口へ戻る (入口が一番広く見える)
+    await sleep(1500);
+    const h0 = await page.ev(`({ t: ${H_TIME}, label: document.querySelector('[data-hero-timeline] .puppet-timeline__toggle').getAttribute('aria-label') })`);
+    await sleep(1000);
+    const h1 = await page.ev(H_TIME);
+    if (Math.abs(h1 - paused.t) > 0.01 || Math.abs(h1 - h0.t) > 0.01 || !/再生|Play/.test(h0.label)) failures.push(`利用者が止めた入口が戻ったら動いた ${paused.t} → ${h0.t} → ${h1} (${h0.label})`);
+    if (page.errors.length) failures.push(errorsOf(page));
+  });
+  return failures.join("; ");
+}
+
+// 画面の外では止まり、戻したら止めた値から続く
+async function featuresOffscreen(base, path) {
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    await sleep(500);
+    const a = await page.ev(F_TIME); await sleep(600); const b = await page.ev(F_TIME);
+    if (!(b > a + 0.3)) failures.push(`外へ出す前に動いていない ${a} → ${b}`);
+    // 画面の外 (FEATURES の下の終わり) へ
+    await page.scrollTo(await page.ev(`document.documentElement.scrollHeight`), { io: false });
+    await sleep(400);
+    const c = await page.ev(F_TIME); await sleep(2000); const d = await page.ev(F_TIME);
+    if (Math.abs(d - c) > 0.05) failures.push(`画面の外で進んだ ${c} → ${d} (2 秒)`);
+    await showFeatures(page);
+    await sleep(100);
+    const e = await page.ev(F_TIME);
+    if (Math.abs(e - d) > 0.5) failures.push(`戻した直後に飛んだ ${d} → ${e}`);
+    await sleep(1000);
+    const f = await page.ev(F_TIME);
+    if (!(f > d + 0.3)) failures.push(`戻しても止めた値から進まない ${d} → ${f}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 英語のページ: 全章の頭へ順に飛び、1 秒後の実演の見えている文字に日本語が無い (Review Focus 4)。
+// 隠れている部品 (Finder・フォーム・ドラッグの影) も含めて、実演の中の全部の文字も別に見る
+async function featuresLang(base, path) {
+  if (path !== "/en/" && path !== "/en/full/") return "";
+  const chapters = featureChapters(path);
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    for (let i = 0; i < chapters.length; i++) {
+      await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[${i}].click()`);
+      await sleep(1000);
+      const text = await page.ev(`document.querySelector('.features-stage').innerText`);
+      if (!text.trim()) failures.push(`章 ${i + 1} の実演に文字が無い (検査が空振り)`);
+      const ja = text.match(JAPANESE);
+      if (ja) failures.push(`章 ${i + 1} (${chapters[i].info}) の実演に日本語 ${JSON.stringify(text.slice(Math.max(0, ja.index - 12), ja.index + 12))}`);
+    }
+    const all = await page.ev(`document.querySelector('.features-stage').textContent + ' ' + document.querySelector('.features-stage').getAttribute('aria-label')`);
+    const ja = all.match(JAPANESE);
+    if (ja) failures.push(`実演の中 (隠れた部品・読み上げを含む) に日本語 ${JSON.stringify(all.slice(Math.max(0, ja.index - 12), ja.index + 12))}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// App Store 版 (/ と /en/): 全章を 0.5 秒刻みで seek し、どの時点でも 1.1 に無いものが出ない (Review Focus 3)。
+// Paste Stack のパネル・ペースト記録・見えている Finder・番号バッジ
+async function featuresEdition(base, path) {
+  if (!STORE_PAGES.has(path)) return "";
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const failures = [];
+    await showFeatures(page);
+    const max = Number(await page.ev(`Number(${F_SCRUB}.max)`));
+    const times = [];
+    for (let t = 0; t <= max + 1e-6; t += 0.5) times.push(Number(Math.min(t, max).toFixed(3)));
+    const seen = { rows: 0, scenes: new Set() };
+    const appeared = {};   // 出てはいけないもの → 最初の時刻と出た回数
+    for (let i = 0; i < times.length; i += 20) {
+      const part = times.slice(i, i + 20);
+      const result = await page.ev(`(async () => {
+        const out = [];
+        for (const x of ${JSON.stringify(part)}) {
+          await ${FEATURES_SEEK("x")};
+          const stage = document.querySelector('.features-stage');
+          const finder = stage.querySelector('[data-demo="finder"]');
+          out.push({ x, stack: stage.querySelectorAll('.desk-stack').length, archive: stage.querySelectorAll('[data-demo="nav-archive"]').length,
+            finder: !!finder && getComputedStyle(finder).visibility !== 'hidden',
+            badges: stage.querySelectorAll('.cdx-badge').length,
+            scene: stage.querySelector('[data-scene]')?.dataset.scene ?? null,
+            rows: stage.querySelectorAll('[data-demo^="row-"]').length });
+        }
+        return out;
+      })()`);
+      for (const r of result) {
+        if (r.scene) seen.scenes.add(r.scene);
+        seen.rows += r.rows;
+        for (const [what, found] of [["Paste Stack のパネル", r.stack], ["ペースト記録", r.archive], ["見えている Finder", r.finder], ["番号バッジ", r.badges]]) {
+          if (found) { appeared[what] ??= { first: r.x, n: 0 }; appeared[what].n++; }
+        }
+      }
+    }
+    // 検査が空振りでない: 全章を通っていて、一覧の行が実際に描かれている
+    for (const [what, { first, n }] of Object.entries(appeared)) failures.push(`${what}が出ている (t=${first} から ${n} 回)`);
+    if (seen.scenes.size < featureChapters(path).length || seen.rows < 10) failures.push(`seek が全章を通っていない scenes=${[...seen.scenes]} rows=${seen.rows}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// FEATURES の再生中 4 秒の rAF の刻み (入口の frames と同じ基準)。ほかに 50ms 超えの長い仕事 (long task) が 0
+async function featuresFrames(base, path) {
+  let traceStream = null;
+  const page = await openPage({
+    width: 1440,
+    height: 900,
+    initScript: FRAME_TIMES,
+    onEvent(event) { if (event.method === "Tracing.tracingComplete") traceStream = event.params.stream; },
+  });
+  try {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false, screenWidth: 1440, screenHeight: 900 });
+    await page.send("Page.navigate", { url: new URL(path, base).href });
+    await sleep(150);
+    await page.idle();
+    await showFeatures(page);
+    await sleep(800);
+    await page.send("Tracing.start", { categories: "devtools.timeline", transferMode: "ReturnAsStream" });
+    const t0 = await page.ev(F_TIME);
+    await page.ev("window.__rafTimes = []");
+    await sleep(4000);
+    const rafTimes = await page.ev("window.__rafTimes");
+    const stats = frameStats(rafTimes);
+    if (process.env.PROBE_VERBOSE) console.log(`featuresFrames ${path} 25ms 超えの刻み (番号, ms): ${rafTimes.slice(1).map((time, i) => [i, time - rafTimes[i]]).filter(([, ms]) => ms > 25).map(([i, ms]) => `${i}/${rafTimes.length - 1} ${ms.toFixed(1)}`).join(", ")}`);
+    const t1 = await page.ev(F_TIME);
+    await page.send("Tracing.end");
+    for (let i = 0; i < 100 && !traceStream; i++) await sleep(50);
+    if (!traceStream) throw new Error("trace 完了イベントが届かない");
+    const events = await traceEvents(page, traceStream);
+    const longTasks = events.filter((event) => /^(RunTask|Task)$/.test(event.name) && event.dur > 50000).length;
+    console.log(`METRIC featuresFrames ${path} frames=${stats.frames} p95=${stats.p95.toFixed(2)}ms over25=${stats.over25} longTasks=${longTasks} time=${t0.toFixed(2)}→${t1.toFixed(2)}`);
+    const failures = [];
+    if (!(t1 > t0 + 3)) failures.push(`4 秒の間に再生が進んでいない ${t0} → ${t1} (検査が空振り)`);
+    if (stats.frames < 100) failures.push(`frames=${stats.frames}`);
+    if (stats.p95 > 17.0) failures.push(`p95=${stats.p95.toFixed(2)}ms`);
+    // 25ms 超えは入口の frames と同じ許容 (3 まで)。1 回目の 3.49 秒目に 50ms の刻みが 1 回出る (一度きり、報告済み)
+    if (stats.over25 > 3) failures.push(`over25=${stats.over25}`);
+    if (longTasks > 0) failures.push(`longTasks=${longTasks}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  } finally {
+    page.close();
+  }
+}
+
+// FEATURES の見出しは main のページの見出しと同じ (見出しと説明の本文は変えない = text-freeze.mjs。FEATURES の見出しは凍結の対象に入っていない)
+const PAGE_FILES = new Map([["/", "index.html"], ["/en/", "en/index.html"], ["/full/", "full/index.html"], ["/en/full/", "en/full/index.html"]]);
+const plainText = (html) => html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+async function featuresHeading(base, path) {
+  const file = PAGE_FILES.get(path);
+  if (!file) throw new Error(`ページのファイルが未定義: ${path}`);
+  // main の同じページ: FEATURES の節 (eyebrow が FEATURES の section) の h2
+  const main = execFileSync("git", ["show", `main:${file}`], { cwd: new URL("../..", import.meta.url), encoding: "utf8" });
+  const expected = plainText(main.match(/<p class="eyebrow">FEATURES<\/p>\s*<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] ?? "");
+  if (!expected) throw new Error(`main:${file} に FEATURES の見出しが無い`);
+  return visit(base, path, {}, async (page) => {
+    const heading = await page.ev(`(() => {
+      const h = document.querySelector('[data-features]').closest('section').querySelector('h2');
+      return h ? h.textContent.replace(/\\s+/g, ' ').trim() : null;
+    })()`);
+    return heading === expected ? "" : `FEATURES の見出し ${JSON.stringify(heading)} が main の ${JSON.stringify(expected)} と違う`;
+  });
+}
+
+// prefers-reduced-motion: FEATURES は自分では 1 フレームも進めず、章ごとの静止画を出す。章のラベルを押すとその章の絵になる
+async function featuresReduced(base, path) {
+  const chapters = featureChapters(path);
+  return visit(base, path, { reduced: true, initScript: RAF_COUNT }, async (page) => {
+    const failures = [];
+    await page.run(`await until(() => document.readyState === 'complete', 3000, 'load'); return true;`);
+    await showFeatures(page);
+    await sleep(300);
+    const STILL = `({ state: ${FEATURES_STATE}, scene: document.querySelector('.features-stage [data-scene]')?.dataset.scene ?? null,
+      toggle: ${F_RAIL}.querySelector('.puppet-timeline__toggle')?.getAttribute('aria-label') ?? '',
+      cursor: getComputedStyle(document.querySelector('.features-stage .puppet-cursor')).transform })`;
+    const before = await page.ev(`({ ...${STILL}, count: window.__rafCount() })`);
+    await sleep(2500);
+    const after = await page.ev(`({ ...${STILL}, count: window.__rafCount() })`);
+    if (after.count !== before.count) failures.push(`rAF=${after.count - before.count}/2.5s`);
+    if (after.state.time !== before.state.time || after.cursor !== before.cursor) failures.push(`自分で進んでいる ${JSON.stringify({ before: before.state.time, after: after.state.time })}`);
+    if (/一時停止|Pause/.test(after.toggle)) failures.push(`reduced なのに再生している ${after.toggle}`);
+    if (!after.scene || !after.state.info.length) failures.push(`静止画が出ていない ${JSON.stringify(after)}`);
+    // 章のラベル: 押すとその章の説明と絵になる
+    const seen = [after.scene];
+    for (const i of [2, 1, chapters.length - 1]) {
+      await page.ev(`document.querySelectorAll('.features__rail .puppet-timeline__label')[${i}].click()`);
+      await sleep(300);
+      const s = await page.ev(STILL);
+      if (s.state.info[0] !== chapters[i].info) failures.push(`章 ${i + 1} の説明 ${JSON.stringify(s.state.info)} 期待 ${chapters[i].info}`);
+      seen.push(s.scene);
+    }
+    if (new Set(seen).size < 3) failures.push(`章を押しても絵が変わらない ${JSON.stringify(seen)}`);
+    // 押したあとは利用者が選んだ再生なので進む (入口と同じ)。止めておく
+    const t0 = await page.ev(F_TIME); await sleep(800);
+    if (!(await page.ev(F_TIME) > t0 + 0.3)) failures.push("章を押したあと再生が進まない");
+    await page.ev(`${F_RAIL}.querySelector('.puppet-timeline__toggle').click()`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 実演の部品は FEATURES の中だけ: Finder・フォーム・ドラッグの影は入口の窓に無く、FEATURES に 1 つずつある
+async function featuresScope(base, path) {
+  return visit(base, path, { width: 1440, height: 900 }, async (page) => {
+    const s = await page.ev(`(() => {
+      const sel = '[data-demo="finder"], [data-demo="form"], .desk-finder, .desk-form, .desk-ghost';
+      const count = (root) => root.querySelectorAll(sel).length;
+      return { hero: count(document.querySelector('.hero-stage') ?? document.createElement('div')), heroStage: !!document.querySelector('.hero-stage'),
+        features: count(document.querySelector('.features-stage')), all: document.querySelectorAll(sel).length,
+        outside: [...document.querySelectorAll(sel)].filter((el) => !el.closest('[data-features]')).length,
+        each: ['[data-demo="finder"]', '[data-demo="form"]', '.desk-ghost'].map((q) => document.querySelectorAll('.features-stage ' + q).length) };
+    })()`);
+    const failures = [];
+    if (!s.heroStage) failures.push("入口の窓 (.hero-stage) が無い");
+    if (s.hero) failures.push(`入口の窓に FEATURES だけの部品が ${s.hero} 個`);
+    if (s.outside) failures.push(`FEATURES の外に部品が ${s.outside} 個`);
+    if (s.each.some((n) => n !== 1)) failures.push(`FEATURES の部品が 1 つずつでない (Finder・フォーム・影) ${JSON.stringify(s.each)}`);
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  });
+}
+
+// 止めている間に幅を 1440 → 900 → 1440 と変えても、カーソルは今の的の中心に付いている (4px 以内、Review Focus 5)
+async function featuresResize(base, path) {
+  const selectors = featureTargets(path).map(([, s]) => s);
+  const page = await openPage({ url: new URL(path, base).href, width: 1440, height: 900 });
+  try {
+    await page.idle();
+    const failures = [];
+    await showFeatures(page);
+    const max = Number(await page.ev(`Number(${F_SCRUB}.max)`));
+    // カーソルが的の真上にいる時刻を探す (止めた状態で、的の中心との距離が 1.5px 以内)
+    let found = null;
+    for (let t = 0.5; t < max && !found; t += 0.5) {
+      await page.ev(FEATURES_SEEK(t));
+      await sleep(100);
+      const hit = await page.ev(`(() => {
+        const tip = ${CURSOR_TIP};
+        for (const sel of ${JSON.stringify(selectors)}) {
+          const c = ${targetCenter("sel")};
+          if (c && Math.hypot(c[0] - tip[0], c[1] - tip[1]) < 1.5) return { sel, tip };
+        }
+        return null;
+      })()`);
+      if (hit) found = { t, ...hit };
+    }
+    if (!found) return "カーソルが的の上にいる時刻が無い";
+    const gap = () => page.ev(`(() => {
+      const tip = ${CURSOR_TIP};
+      const c = ${targetCenter(JSON.stringify(found.sel))};
+      return c ? { gap: Math.hypot(c[0] - tip[0], c[1] - tip[1]), tip, center: c } : null;
+    })()`);
+    for (const width of [900, 1440]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false, screenWidth: width, screenHeight: 900 });
+      await sleep(500);
+      await showFeatures(page);
+      await sleep(400);
+      const g = await gap();
+      if (!g) failures.push(`${width}px 的が見つからない ${found.sel}`);
+      else {
+        if (g.gap > 4) failures.push(`${width}px カーソルと的 (${found.sel}) が ${g.gap.toFixed(1)}px ずれた ${JSON.stringify(g)}`);
+        // 空振りでない: 900 では的の中心が実際に動いている (カーソルが元の px のままでも合ってしまう検査にしない)
+        if (width === 900 && Math.abs(g.center[0] - found.tip[0]) < 20) failures.push(`幅を変えても的が動かない (検査が空振り) ${JSON.stringify({ before: found.tip, after: g.center })}`);
+      }
+    }
+    if (page.errors.length) failures.push(errorsOf(page));
+    return failures.join("; ");
+  } finally { page.close(); }
+}
+
 async function measureFrames(base, path, withoutWall) {
   let traceStream = null;
   const url = new URL(path, base);
@@ -898,7 +1292,7 @@ async function frames(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, featuresLoop, "features-live": featuresLive };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));
