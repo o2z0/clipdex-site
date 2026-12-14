@@ -74,15 +74,17 @@ export function createDemo(host, {
   });
 
   // 再生 / 停止のたびに呼ばれる。holds が自分で止める・動かす (busy) 以外の切り替わりは利用者の操作 (時間軸)。
-  // 動き出したら利用者の理由を外し、排他に番を確かめさせる。止まったら利用者の理由を付ける (終わりに着いたのは除く)。
+  // 動き出したら利用者の理由を外し、排他に番を確かめさせる。止まったら利用者の理由を付け (終わりに着いたのは除く)、
+  // 排他に番を確かめさせる (終わった・利用者が止めたものは番を譲る)。
   // 時間軸を操作している最中 (gesture) は確かめない: 操作の終わりに claim で番を取る (先に確かめると一度止め直してしまう)
   function watch(api) {
     const playing = !!api.playing;
     if (playing && !wasPlaying) {
       if (!holds.busy) holds.userPlayed();
       if (exclusive && !gesture) queueMicrotask(() => exclusive.check());   // 次のフレームより前 (puppet の知らせの外で止め直す)
-    } else if (!playing && wasPlaying && !holds.busy && !api.ended) {
-      holds.userPaused();
+    } else if (!playing && wasPlaying && !holds.busy) {
+      if (!api.ended) holds.userPaused();
+      if (exclusive && !gesture) queueMicrotask(() => exclusive.check());
     }
     wasPlaying = playing;
   }

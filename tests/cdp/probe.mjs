@@ -958,6 +958,67 @@ async function featuresExclusive(base, path) {
     if (Math.abs(h1 - paused.t) > 0.01 || Math.abs(h1 - h0.t) > 0.01 || !/再生|Play/.test(h0.label)) failures.push(`利用者が止めた入口が戻ったら動いた ${paused.t} → ${h0.t} → ${h1} (${h0.label})`);
     if (page.errors.length) failures.push(errorsOf(page));
   });
+  // 止まった入口は番を譲る (M2): 入口が最後まで行った / 利用者が止めた → FEATURES が一部 (15% 以上) 見えていれば、
+  // 入口の方が広く見えていても FEATURES が進む
+  // "ends-here" は両方が見えている位置で入口を最後まで流す (止まった瞬間に番を譲る。スクロールの知らせを待たない)
+  for (const how of ["ended", "paused", "ends-here"]) {
+    await visit(base, path, { width: 1440, height: 900 }, async (page) => {
+      await riseToEnd(page);
+      const toggle = `document.querySelector('[data-hero-timeline] .puppet-timeline__toggle')`;
+      if (how === "ends-here") {
+        // 先に下の位置へ (下の pos と同じ計算)。入口は広いので番のまま
+        await page.scrollTo(await page.ev(`(() => { const r = document.querySelector('.features-stage').getBoundingClientRect();
+          return Math.round(r.top + scrollY + 0.2 * r.height - innerHeight); })()`), { io: false });
+        await sleep(400);
+      }
+      if (how !== "paused") {
+        // 入口のつまみで終わりの 0.5 秒前へ (止めてから) → 再生 → 最後で止まる
+        await page.ev(`(async () => {
+          const rail = document.querySelector('[data-hero-timeline]');
+          const scrub = rail.querySelector('.puppet-timeline__scrub');
+          if (/一時停止|Pause/.test(${toggle}.getAttribute('aria-label'))) ${toggle}.click();
+          scrub.value = String(Number(scrub.max) - 0.5);
+          scrub.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 150));
+          ${toggle}.click();
+          return true;
+        })()`);
+        await sleep(1500);
+        const label = await page.ev(`${toggle}.getAttribute('aria-label')`);
+        if (!/もう一度|Replay/.test(label)) failures.push(`${how}: 入口が最後まで行かない (${label})`);
+      } else {
+        await page.ev(`${toggle}.click()`);
+        await sleep(300);
+      }
+      // FEATURES の見えている割合が 20〜50% で、入口の方が広く見えている位置
+      const pos = await page.ev(`(() => {
+        const area = (el, y) => { const r = el.getBoundingClientRect(), top = r.top + scrollY;
+          const h = Math.max(0, Math.min(top + r.height, y + innerHeight) - Math.max(top, y));
+          const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+          return { area: h * w, ratio: r.height ? h / r.height : 0 }; };
+        const hero = document.querySelector('.hero-stage'), feat = document.querySelector('.features-stage');
+        const r = feat.getBoundingClientRect(), top = r.top + scrollY;
+        for (const f of [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5]) {
+          const y = Math.round(top + f * r.height - innerHeight);
+          const h = area(hero, y), F = area(feat, y);
+          if (F.ratio >= 0.15 && h.area > F.area) return { y, hero: Math.round(h.area), features: Math.round(F.area), ratio: F.ratio };
+        }
+        return null;
+      })()`);
+      if (!pos) { failures.push(`${how}: 入口の方が広く FEATURES が 20〜50% 見える位置が無い (検査が空振り)`); return; }
+      if (how === "ends-here") {
+        if (Math.abs(pos.y - await page.ev(`scrollY`)) > 1) failures.push(`${how}: 位置がずれた ${JSON.stringify(pos)} scrollY=${await page.ev(`scrollY`)}`);
+      } else {
+        await page.scrollTo(pos.y, { io: false });
+        await sleep(600);
+      }
+      const f0 = await page.ev(F_TIME); await sleep(1000); const f1 = await page.ev(F_TIME);
+      if (!(f1 > f0 + 0.3)) failures.push(`${how}: 入口が止まっていて FEATURES が一部見えているのに進まない ${f0} → ${f1} ${JSON.stringify(pos)}`);
+      const h = await page.ev(`({ label: ${toggle}.getAttribute('aria-label'), t: ${H_TIME} })`);
+      if (/一時停止|Pause/.test(h.label)) failures.push(`${how}: 止まった入口が動いた ${JSON.stringify(h)}`);
+      if (page.errors.length) failures.push(errorsOf(page));
+    });
+  }
   return failures.join("; ");
 }
 

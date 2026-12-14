@@ -98,9 +98,10 @@ test("利用者が止めた方 (排他の印なし) は、順番が来ても pla
   a.playing = false;        // a は利用者が止めた (pause を経ずに playing が false)
   io.see(a.el, 0.1);       // b に順番
   assert.equal(b.calls.play, 1);
-  io.see(a.el, 0.95);      // a に順番が戻る
+  io.see(a.el, 0.95);      // a の方が広く見えても、止まっている a は番を取らない (M2)
   assert.equal(a.calls.play, 0, "利用者が止めたものを動かした");
-  assert.equal(b.calls.pause, 2, "順番を失った b は排他で止まる");
+  assert.equal(b.calls.pause, 1, "進むはずの b を止めた");
+  assert.equal(b.playing, true);
 });
 
 test("leave() した方には以後何も呼ばれない", () => {
@@ -126,15 +127,14 @@ test("1 つしか居なければ、割合に関わらず止めない (入口だ�
   io.see(a.el, 0.3);
   io.see(a.el, 0);
   assert.deepEqual(a.calls, { pause: 0, play: 0 });
-  assert.equal(ex.turn("hero"), true);
 });
 
-test("turn(name): 割合が一番大きいものだけ true。check() で動き出したものを止め直す", () => {
+test("番は割合が一番大きいものだけ。check() で動き出したものを止め直す", () => {
   const { io, ex, a, b } = setup();
   io.see(a.el, 0.6);
   io.see(b.el, 0.3);
-  assert.equal(ex.turn("hero"), true);
-  assert.equal(ex.turn("features"), false);
+  assert.equal(a.playing, true);
+  assert.equal(b.playing, false);
   b.playing = true;         // 利用者が b を再生した (または b が自分で動き出した)
   ex.check();
   assert.equal(b.playing, false);
@@ -177,7 +177,6 @@ test("割合でなく見えている広さで比べる: A 0.9 (100×100) と B 0
   const { io, ex, a, b } = setup();
   io.see(a.el, 0.9, 100, 100);
   io.see(b.el, 0.3, 900, 300);
-  assert.equal(ex.turn("features"), true);
   assert.equal(a.calls.pause, 1);
   assert.equal(a.playing, false);
   assert.equal(b.playing, true);   // A の知らせだけの間は止まり (B はまだ 0)、B の知らせで印つきで動く
@@ -188,13 +187,14 @@ test("広さが並んだら今の番のまま", () => {
   const { io, ex, a, b } = setup();
   io.see(a.el, 0.5, 200, 100);
   io.see(b.el, 0.5, 200, 100);
-  assert.equal(ex.turn("hero"), true);
+  assert.equal(a.playing, true);
   assert.equal(b.calls.pause, 1);
   // B が番になったあとで並んでも B のまま
   io.see(b.el, 0.6, 300, 100);
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
   io.see(a.el, 0.7, 300, 100);
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
   assert.equal(b.calls.play, 1);
   assert.equal(a.calls.pause, 1);
 });
@@ -203,10 +203,11 @@ test("要素の 15% 未満しか見えていなければ、広くても番を取
   const { io, ex, a, b } = setup();
   io.see(a.el, 0.2, 100, 100);
   io.see(b.el, 0.1, 2000, 2000);
-  assert.equal(ex.turn("hero"), true);
+  assert.equal(a.playing, true);
   assert.equal(b.calls.pause, 1);
   io.see(b.el, 0.15, 2000, 2000);   // 15% ちょうどから番を取れる
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
 });
 
 test("どちらも 15% 未満なら今の番のまま (入口だけのページで割合 0 でも止めない)", () => {
@@ -215,7 +216,7 @@ test("どちらも 15% 未満なら今の番のまま (入口だけのページ�
   io.see(b.el, 0.3);
   io.see(b.el, 0.1);
   io.see(a.el, 0.05);          // どちらも 15% 未満 → 先頭なし → a のまま
-  assert.equal(ex.turn("hero"), true);
+  assert.equal(a.playing, true);
   assert.equal(a.calls.pause, 0);
 });
 
@@ -226,7 +227,6 @@ test("番でない方の claim → 番だった方は排他の印つきで止ま
   io.see(a.el, 0.6);
   io.see(b.el, 0.3);          // b は排他で止まっている (印つき)
   ex.claim("features");
-  assert.equal(ex.turn("features"), true);
   assert.equal(a.calls.pause, 1);
   assert.equal(a.playing, false);
   assert.equal(b.calls.play, 1);
@@ -242,7 +242,7 @@ test("claim のあと、同じ見え方の知らせが来ても番を取り返�
   io.see(b.el, 0.3);
   io.see(a.el, 0.75);          // 数字は変わっても、先頭は a のまま
   ex.check();
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
   assert.deepEqual(a.calls, { pause: 1, play: 0 });
   assert.deepEqual(b.calls, { pause: 1, play: 1 });
 });
@@ -253,9 +253,8 @@ test("claim のあと、見えている広さの先頭が替われば番が移�
   io.see(b.el, 0.3);
   ex.claim("features");
   io.see(b.el, 0.9);           // 先頭が b に替わる (番は b のまま)
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
   io.see(b.el, 0.2);           // 先頭が a に替わる → a に番が戻る (印つきなので動く)
-  assert.equal(ex.turn("hero"), true);
   assert.equal(a.calls.play, 1);
   assert.equal(a.playing, true);
   assert.equal(b.playing, false);
@@ -268,15 +267,14 @@ test("3 つ: claim した番は、別の demo が先頭になったら移る", (
   ex.join("a", a); ex.join("b", b); ex.join("c", c);
   io.see(a.el, 0.6); io.see(b.el, 0.3); io.see(c.el, 0.2);
   ex.claim("b");
-  assert.equal(ex.turn("b"), true);
+  assert.equal(b.playing, true);
   io.see(c.el, 0.9);
-  assert.equal(ex.turn("c"), true);
   assert.equal(c.playing, true);
   assert.equal(b.playing, false);
   assert.equal(a.playing, false);
 });
 
-test("claim した側が利用者に止められていた (印なし) なら、番は移るが勝手には動かさない", () => {
+test("claim した側が利用者に止められていた (印なし) なら、番は進むはずの方に残る (M2: 止めたものは譲る)", () => {
   const io = fakeIO();
   const ex = createExclusive({ IntersectionObserver: io.IO });
   const a = fakeDemo("hero");
@@ -285,8 +283,8 @@ test("claim した側が利用者に止められていた (印なし) なら、�
   io.see(a.el, 0.6);
   io.see(b.el, 0.3);
   ex.claim("features");
-  assert.equal(ex.turn("features"), true);
-  assert.equal(a.calls.pause, 1, "番を失った方は止まる");
+  assert.equal(a.calls.pause, 0, "進むはずの A を止めた");
+  assert.equal(a.playing, true);
   assert.equal(b.calls.play, 0, "利用者が止めたものを動かした");
 });
 
@@ -300,7 +298,6 @@ test("claim した B が 15% 未満になったら、A に番が戻る (印つ�
   assert.equal(b.playing, true);
   assert.equal(a.playing, false);
   io.see(b.el, 0.1);           // B が画面から外れていく (先頭はずっと A のまま)
-  assert.equal(ex.turn("hero"), true);
   assert.equal(a.calls.play, 1);
   assert.equal(a.playing, true);
   assert.equal(b.playing, false);
@@ -318,7 +315,6 @@ test("claim した B が 15% 未満になっても、利用者が止めていた
   ex.claim("features");
   assert.equal(b.playing, true);
   io.see(b.el, 0.1);
-  assert.equal(ex.turn("hero"), true);
   assert.equal(a.calls.play, 0, "利用者が止めたものを動かした");
   assert.equal(b.playing, false, "番を失った B は止まる");
 });
@@ -330,5 +326,93 @@ test("claim した B は 15% 以上見えている間は、同じ先頭の知ら
   ex.claim("features");
   io.see(b.el, 0.15);
   io.see(a.el, 0.7);
-  assert.equal(ex.turn("features"), true);
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
+});
+
+// ---- M2: 終わった・利用者が止めた demo は番を譲る。15% 以上見えていて進むはずのもの (動いている / 排他の印つきで止まっている) の中で広い方が番 ----
+
+test("番の A が終わった (または利用者が止めた) → 15% 以上見えている B (印つきで止まっていた) が番を取って動く。広さは A の方が大きくても", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);            // b は排他で止まる (印つき)
+  assert.equal(b.playing, false);
+  a.playing = false;            // a が最後まで行った (pause を経ずに止まる)
+  ex.check();                   // demo は自分で止まったときに check を呼ぶ
+  assert.equal(b.calls.play, 1);
+  assert.equal(b.playing, true);
+  io.see(a.el, 0.7);            // a がもっと広く見えても、止まっている a は番を取らない
+  io.see(b.el, 0.3);
+  assert.equal(b.playing, true);
+  assert.equal(b.calls.pause, 1);
+});
+
+test("止まった A の方が広いところへ B が入ってきても、B が番 (入口を止めた・見終えたあとで下へスクロール)", () => {
+  const io = fakeIO();
+  const ex = createExclusive({ IntersectionObserver: io.IO });
+  const a = fakeDemo("hero", false);   // 利用者が止めた入口
+  const b = fakeDemo("features");
+  ex.join("hero", a); ex.join("features", b);
+  io.see(a.el, 0.6, 600, 100);         // 入口 60000
+  io.see(b.el, 0.3, 300, 100);         // FEATURES 30000 (15% 以上)
+  assert.equal(b.playing, true);   // (見え方の知らせが来る前は先に join した A が番なので、B は一度印つきで止まっている)
+  const paused = b.calls.pause;
+  io.see(a.el, 0.7, 700, 100);         // 入口がもっと広く見えても B のまま
+  io.see(b.el, 0.3, 300, 100);
+  assert.equal(b.calls.pause, paused, "進むはずの B を止めた");
+  assert.equal(b.playing, true);
+  assert.equal(a.calls.play, 0, "利用者が止めた A を動かした");
+});
+
+test("進むはずのものが 15% 以上見えていなければ、見えている広さの規則に戻る (止まった A が番のまま、B は止めておく)", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);            // b は印つきで止まる
+  io.see(b.el, 0.1);            // b はほとんど見えない
+  a.playing = false;            // a が終わる
+  ex.check();
+  assert.equal(b.playing, false);
+  assert.equal(b.calls.play, 0);
+  io.see(b.el, 0.3);            // b が 15% を超えたら番
+  assert.equal(b.playing, true);
+});
+
+test("止まっていた A が動き出したら (作られた・再生された)、見えている広さで番を取り直す", () => {
+  const io = fakeIO();
+  const ex = createExclusive({ IntersectionObserver: io.IO });
+  const a = fakeDemo("hero", false);   // まだ作っていない入口
+  const b = fakeDemo("features");
+  ex.join("hero", a); ex.join("features", b);
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);
+  assert.equal(b.playing, true);
+  a.playing = true;                    // 入口が作られて動き出した (player.js の start は check を呼ぶ)
+  ex.check();
+  assert.equal(b.playing, false);
+  assert.equal(a.playing, true);
+});
+
+test("claim した B を利用者が止めた → 番を譲る: 印つきで止まっていた A が動く", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);
+  ex.claim("features");          // 利用者が B を再生
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
+  b.playing = false;             // 利用者が B を止めた (再生ボタンも claim する)
+  ex.claim("features");
+  assert.equal(a.calls.play, 1);
+  assert.equal(a.playing, true);
+});
+
+test("claim はそのまま勝つ: 広い A が進むはずのもの (印つき) でも、B が動いている間は B の番 (先頭が替わるか 15% 未満になるまで)", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);
+  ex.claim("features");
+  io.see(a.el, 0.65);
+  io.see(b.el, 0.3);
+  ex.check();
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
 });
