@@ -3,8 +3,8 @@ import { riseState } from "../../assets/lp/rise.js";
 import { TARGET } from "../../assets/lp/hero/script-mas.js";
 import { TARGET_FULL } from "../../assets/lp/hero/script-full.js";
 import { FEATURES_MAS, FEATURE_TARGET, FULL_ONLY_TARGETS } from "../../assets/lp/features/script-mas.js";
-import { execFileSync } from "node:child_process";
 import { FEATURES_FULL } from "../../assets/lp/features/script-full.js";
+import { FEATURES_HEADINGS } from "./frozen-headings.mjs";
 // 4 ページの全項目で 482 秒 (2026-12-11、入口の実演の検査を足したあと) → 733 秒 (2026-12-15、FEATURES の検査を足したあと)。
 // 15 分では 8 割を超えるので 20 分に
 deadline(20 * 60 * 1000, "probe");
@@ -1160,22 +1160,16 @@ async function featuresFrames(base, path) {
   }
 }
 
-// FEATURES の見出しは main のページの見出しと同じ (見出しと説明の本文は変えない = text-freeze.mjs。FEATURES の見出しは凍結の対象に入っていない)
-const PAGE_FILES = new Map([["/", "index.html"], ["/en/", "en/index.html"], ["/full/", "full/index.html"], ["/en/full/", "en/full/index.html"]]);
-const plainText = (html) => html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+// FEATURES の見出しは凍結した値 (frozen-headings.mjs、main から写したもの) と同じ (text-freeze.mjs の凍結の対象に FEATURES の見出しは入っていない)
 async function featuresHeading(base, path) {
-  const file = PAGE_FILES.get(path);
-  if (!file) throw new Error(`ページのファイルが未定義: ${path}`);
-  // main の同じページ: FEATURES の節 (eyebrow が FEATURES の section) の h2
-  const main = execFileSync("git", ["show", `main:${file}`], { cwd: new URL("../..", import.meta.url), encoding: "utf8" });
-  const expected = plainText(main.match(/<p class="eyebrow">FEATURES<\/p>\s*<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] ?? "");
-  if (!expected) throw new Error(`main:${file} に FEATURES の見出しが無い`);
+  const expected = FEATURES_HEADINGS[path];
+  if (!expected) throw new Error(`FEATURES の凍結した見出しが未定義: ${path}`);
   return visit(base, path, {}, async (page) => {
     const heading = await page.ev(`(() => {
       const h = document.querySelector('[data-features]').closest('section').querySelector('h2');
       return h ? h.textContent.replace(/\\s+/g, ' ').trim() : null;
     })()`);
-    return heading === expected ? "" : `FEATURES の見出し ${JSON.stringify(heading)} が main の ${JSON.stringify(expected)} と違う`;
+    return heading === expected ? "" : `FEATURES の見出し ${JSON.stringify(heading)} が凍結した ${JSON.stringify(expected)} と違う`;
   });
 }
 
