@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../assets/lp/puppet/puppet-cursor.css">
 <link rel="stylesheet" href="../../assets/lp/puppet/puppet-timeline.css">
 <link rel="stylesheet" href="../../assets/lp/hero/hero.css">
+<link rel="stylesheet" href="../../assets/lp/features/features.css">
 <style>
   /* スクショだけ: システムの SF Mono を読む (render.mjs が /__sysfont/ で配る。公開の LP には載せない) */
   @font-face { font-family: "CdxMono"; src: url("/__sysfont/SFNSMono.ttf"); font-weight: 100 900; }
@@ -55,6 +56,10 @@ import { compose } from "./compose.js";
 import { mountDesktop, STAGE_TEXT } from "../../assets/lp/hero/desktop.js";
 import { markTime } from "../../assets/lp/puppet/script.js";
 import { createHero } from "../../assets/lp/hero/hero.js";
+import { createDemo } from "../../assets/lp/demo/player.js";
+import { badgeFor } from "../../assets/lp/demo/edition.js";
+import { featuresConfig } from "../../assets/lp/features/features.js";
+import { FEATURE_DAILY } from "../../assets/lp/features/data.js";
 import { DATA } from "../../assets/lp/app/data.js";
 
 function el(tag, attrs = {}) {
@@ -113,6 +118,24 @@ try {
       p.seek(shot.seek === "end" ? p.duration : markTime(p.plan, shot.seek.before) - shot.seek.by);
     }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  } else if (shot.part === "features") {
+    // FEATURES の JS なしの静止画 (assets/*features-poster*.jpg の元)。実演の 1 章目の最初のフレーム (t=0) で止めた絵。
+    // ページと同じ組み方 (features.js): 版の機能 (番号バッジ等) もページに従う = 生きている実演の最初の絵と一致する
+    // (App Store のスクショは MAS_HAS_1_3 に従わない。これは LP の静止画)
+    const host = el("div", { style: "position:absolute;inset:0;width:1280px;height:720px;overflow:hidden" });
+    stage.append(host);
+    const rail = el("div");
+    const { kind, script } = featuresConfig(shot.edition, shot.lang);
+    const data = { lang: shot.lang, text: STAGE_TEXT[shot.lang], now: DATA[shot.lang].now };
+    const demo = createDemo(host, {
+      script,
+      mountDesk: (s) => mountDesktop(s, { lang: shot.lang, edition: kind, badges: badgeFor(kind), tier: "pro", features: true, daily: FEATURE_DAILY }),
+      data, lang: shot.lang, rail, label: "", loop: false, reduced: false, autostart: true, observeResize: false,
+      stageClass: "features-stage", name: "features",
+    });
+    demo.puppet.pause();
+    demo.puppet.seek(shot.at ?? 0);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } else if (shot.part === "desk") {
     mountDesktop(stage, { lang: shot.lang, edition: shot.edition, badges: true }).update(deskView(shot.lang));
   } else if (shot.part === "main") {
@@ -124,8 +147,9 @@ try {
     mountPicker(stage, { lang: shot.lang, theme: shot.theme, badges: true }).update(shot.view);
   }
   await document.fonts.ready;
-  await Promise.all([...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
-  const broken = [...document.images].filter((img) => !img.naturalWidth).map((img) => img.getAttribute("src"));
+  // src の無い img (Finder のドラッグの影。出す場面まで空) は読み込み待ちの対象外
+  await Promise.all([...document.images].filter((img) => img.getAttribute("src")).map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
+  const broken = [...document.images].filter((img) => img.getAttribute("src") && !img.naturalWidth).map((img) => img.getAttribute("src"));
   window.__ready = broken.length ? { error: `画像が読めない: ${broken.join(", ")}` } : { ok: true };
 } catch (e) {
   window.__ready = { error: e.message };

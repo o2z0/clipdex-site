@@ -46,6 +46,13 @@ SHOTS["hero-full-pick"] = { ...SHOTS["hero-full"], seek: { before: "stack", by: 
 SHOTS["hero-full-end"] = { ...SHOTS["hero-full"], seek: "end" };
 SHOTS["hero-full-end-en"] = { ...SHOTS["hero-full-end"], lang: "en" };
 
+// JS なしの FEATURES の静止画 (assets/features-poster*.jpg / full-features-poster*.jpg の元)。各版の 1 章目の最初のフレーム。
+// ページの版に従う (App Store 版は MAS_HAS_1_3 の今の値 = 公開中の 1.1 の絵)。App Store のスクショ (上の A〜F) は常に 1.3
+SHOTS["features-mas-ja"] = { mode: "bare", lang: "ja", size: [1280, 720], part: "features", edition: "mas" };
+SHOTS["features-mas-en"] = { ...SHOTS["features-mas-ja"], lang: "en" };
+SHOTS["features-full-ja"] = { ...SHOTS["features-mas-ja"], edition: "full" };
+SHOTS["features-full-en"] = { ...SHOTS["features-full-ja"], lang: "en" };
+
 // 英語の場面 = 同じ場面を en で。素材は en/ (C だけ名前が違う)、検索語は thanks
 const EN_CAPTURE = { C: "C-templates-light.png" };
 SHOTS["E-en"] = { ...SHOTS.E, lang: "en", view: { tab: "all", hover: 2, preview: "car-002" } };

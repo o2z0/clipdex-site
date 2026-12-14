@@ -26,6 +26,8 @@ node tests/cdp/probe.mjs http://127.0.0.1:8765 --pages / /en/ /full/ /en/full/
 bash tools/originality.sh
 ```
 
+probe の検査名 (入口): boot / widths / fit / reduced / idle / reload-mid / nojs / resize / hero / hero-back / hero-hidden / hero-badges / hero-seek / hero-rail / store-facts / nudge / nudge-rail / frames。FEATURES: features / featuresExclusive / featuresOffscreen / featuresLang / featuresEdition / featuresFrames / featuresHeading / featuresReduced / featuresScope / featuresResize / featuresLoop / features-live。`--only <名前>` で 1 つだけ流せる。
+
 ### 検証の記録 (2026-11-12、redesign ブランチ)
 
 - unit 17 pass / originality 0 件 / text-freeze 3 ページ OK (`/` 6 節・facts 17、`/full/` `/en/full/` 6 節・facts 26)
@@ -47,6 +49,7 @@ bash tools/originality.sh
 | `assets/lp/app/` | ClipDex の窓の部品 (メイン・ピッカー・Paste Stack・ペースト記録・レポート)。寸法はアプリのコードから写した |
 | `assets/lp/puppet/` | 台本でカーソルを動かす部品と時間軸 (websketch の `parts/puppet-cursor` の写し) |
 
+- FEATURES の節 (`assets/lp/features/`) も同じ部品の実演で、章の時間軸つき・最後の章のあと 1 章目に戻って回り続ける (`createFeatures`)。App Store 版 6 章 (`script-mas.js`) / フル版 9 章 (`script-full.js`)。版の機能の差は `assets/lp/demo/edition.js` の `MAS_HAS_1_3` 1 つで決まる (1.3 の公開後に `true` へ)。JS なしのときは各版の 1 章目の静止画 (`assets/features-poster*.jpg` / `assets/full-features-poster*.jpg`)
 - 画面は時刻の純関数 (`viewAt(state)`)。台本を直したら `tests/unit/hero-*.test.mjs` が「その時刻に何が見えているか」を確かめる
 - 台本の的 (`TARGET` / `TARGET_FULL`) が DOM に無いと、カーソルは黙って仮の点に向かう。probe の `hero` が全部の的の実在を確かめる
 - 窓の部品が LP のページの CSS に引きずられていないかは `bash tools/shots/lp-leak.sh` (どの場面も YMAX 2 以下で合格)
@@ -60,9 +63,10 @@ bash tools/originality.sh
 ```sh
 node tools/shots/render.mjs --mode compose --lang ja --out <dir>      # App Store のスクショ (en も同様)
 node tools/shots/render.mjs --mode bare --only hero-mas,hero-full --out <dir>   # 入口の静止画の元
+node tools/shots/render.mjs --mode bare --only features-mas-ja,features-mas-en,features-full-ja,features-full-en --out <dir>   # FEATURES の静止画の元
 ```
 
-App Store のスクショは、そのあと ClipDex 側で `swift tools/shots/flatten-srgb.swift <in> <out> …` → `./tools/shots/verify.sh <out>`。入口の静止画は 2560×1440 を 1920×1080 の JPEG (品質 82) に縮める。書体 (文久見出しゴシック・Avenir) が無いと render.mjs が止まる。
+App Store のスクショは、そのあと ClipDex 側で `swift tools/shots/flatten-srgb.swift <in> <out> …` → `./tools/shots/verify.sh <out>`。入口と FEATURES の静止画は 2560×1440 を 1920×1080 の JPEG (品質 82) に縮める (FEATURES は各版の 1 章目の最初のフレーム。ページの版に従うので、`MAS_HAS_1_3` を変えたら App Store 版の 2 枚を撮り直す)。書体 (文久見出しゴシック・Avenir) が無いと render.mjs が止まる。
 
 **アプリの UI が変わったら照合をやり直す**: 実機の窓のスクショと HTML から撮った絵を `bash tools/shots/compare.sh <素材.png> <html.png>` で重ね、境界のずれを見る。部品の寸法はアプリのコードの数字を写しているだけで、アプリ側が変わっても自動では追いかけない。
 
@@ -70,6 +74,13 @@ App Store のスクショは、そのあと ClipDex 側で `swift tools/shots/fl
 
 `assets/lp/puppet/` は websketch の `parts/puppet-cursor/` の `puppet.js` `route.js` `script.js` `timeline.js` `puppet-cursor.css` `puppet-timeline.css` の写し (どの commit から写したかと直し方の規則は `tools/puppet/SOURCE.md`)。**`timeline.js` だけ LP で直した** (`scrubRange`: つまみの step と max を 10 進で割り切れる形にし、End が最後の 1 刻み手前で止まらないように)。取り直すときは websketch 側に同じ直しが入っているかを先に見て、入っていなければ `scrubRange` を残す。テスト `tests/unit/puppet/` も一緒に写し、`node --test "tests/unit/puppet/*.test.mjs"` と probe の `hero` `hero-seek` `hero-rail` `hero-back` `hero-hidden` `reduced` を流す。
 
-### 機能の舞台の画像を差し替えるとき
+### リンク検査
 
-寄りの上限は素材の解像度から自動で決まるが、**寄る点 (`data-focus` の x, y) と倍率の上限 (同じく 3 つ目の値)、`<img>` の `width` / `height` は今の画像に合わせた決め打ち**。撮り直して窓の大きさや縦横比が変わったら、3 ページ (`/` `/full/` `/en/full/`) の該当ボタンと画像をまとめて直し、`node tests/cdp/probe.mjs <base> --only zoom` で clamp が起きていないか見る。
+4 ページの `href` / `src` (`/` 始まりと相対) が手元の配信で全部 200 を返すことを確かめる。`python3 -m http.server 8765` を立てたまま:
+
+```sh
+for p in / /en/ /full/ /en/full/; do
+  curl -s "http://127.0.0.1:8765$p" | grep -oE '(href|src)="/[^"#?]*' | cut -d'"' -f2 | sort -u |
+    while read u; do printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8765$u")" "$u"; done
+done | grep -v '^200' || echo 全部 200
+```
