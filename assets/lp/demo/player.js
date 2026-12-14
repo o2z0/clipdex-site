@@ -1,11 +1,12 @@
 // 実演 1 つ分の再生部品: 偽デスクトップ (desk) + puppet (時計 1 本) + 章の時間軸。入口と FEATURES が共有する。
 // 画面は全部 viewAt(state) から描く。autostart: false なら start() まで puppet を作らない
 // (入口: 窓が傾いている間は作らない。それまでは最初の場面を止めて描いておく)。
-// 止めた理由は 3 つを区別する: 利用者が止めた (理由なし) / 呼び出し側の都合 (入口の傾き "tilt" など) / 排他 ("exclusive")。
-// 理由つきで止めたものは、その理由が全部外れたときだけ動かす。利用者が止めたものは勝手に動かさない。
+// 止めた理由は 3 つを区別する (demo/holds.js): 利用者 ("user") / 呼び出し側の都合 (入口の傾き "tilt" など) / 排他 ("exclusive")。
+// 理由が全部外れたときだけ動かす。利用者が止めたものは勝手に動かさない。
 import { createPuppet } from "../puppet/puppet.js";
 import { createTimeline } from "../puppet/timeline.js";
 import { sample } from "../puppet/script.js";
+import { createHolds } from "./holds.js";
 
 const SPACE_WIDTH = 1280;   // 偽デスクトップの space の幅 (hero/desktop.js の SPACE.width と同じ)
 
@@ -65,34 +66,31 @@ export function createDemo(host, {
   let unwatch = null;
   let chapter = -1;
   let wasPlaying = false;
-  let resuming = false;       // 理由が外れて自分で play() している最中 (利用者の再生と区別する)
-  const holds = new Set();    // 止めている理由 (空 = 理由なし。止まっていれば利用者が止めた)
+  // 止めている理由。puppet を作る前は時計が無い = 止まっている (理由も付かない)
+  const holds = createHolds({
+    get playing() { return !!puppet?.playing; },
+    pause() { puppet?.pause(); },
+    play() { puppet?.play(); },
+  });
 
-  function hold(reason) {
-    if (!puppet) return;
-    if (puppet.playing) { holds.add(reason); puppet.pause(); }
-    else if (holds.size) holds.add(reason);   // 別の理由で止めている間に重なった理由も覚える (利用者が止めたものには付けない)
-  }
-  function release(reason) {
-    if (!holds.delete(reason) || holds.size || !puppet) return;
-    resuming = true;
-    try { puppet.play(); } finally { resuming = false; }
-  }
-
-  // 再生 / 停止のたびに呼ばれる。止まっていたものが動き出したら、利用者の再生なら理由を捨て、排他に番を確かめさせる。
+  // 再生 / 停止のたびに呼ばれる。holds が自分で止める・動かす (busy) 以外の切り替わりは利用者の操作 (時間軸)。
+  // 動き出したら利用者の理由を外し、排他に番を確かめさせる。止まったら利用者の理由を付ける (終わりに着いたのは除く)。
   // 時間軸を操作している最中 (gesture) は確かめない: 操作の終わりに claim で番を取る (先に確かめると一度止め直してしまう)
   function watch(api) {
     const playing = !!api.playing;
     if (playing && !wasPlaying) {
-      if (!resuming) holds.clear();
+      if (!holds.busy) holds.userPlayed();
       if (exclusive && !gesture) queueMicrotask(() => exclusive.check());   // 次のフレームより前 (puppet の知らせの外で止め直す)
+    } else if (!playing && wasPlaying && !holds.busy && !api.ended) {
+      holds.userPaused();
     }
     wasPlaying = playing;
   }
 
   // 利用者の操作 (再生ボタン・章のラベル・つまみ) を時間軸の要素の出来事で拾う (puppet/timeline.js は直さない)。
   // 捕捉で「操作中」の印を付け、時間軸の処理 (再生・飛ぶ・止める) が済んだ泡立ちで claim して番を取る。
-  // つまみは掴んだ時点で時間軸が止める = 利用者が止めたのと同じなので、理由を捨てる (claim しても勝手には動かない)
+  // つまみは掴んだ時点で時間軸が止める = 利用者が止めたのと同じ。既に止まっていれば (排他など) 知らせが来ないので、
+  // ここで利用者の理由を付ける (claim しても勝手には動かない)
   let gesture = false;
   const USER_EVENTS = ["click", "pointerdown", "input"];
   // ボタン (再生・章) は click だけ。pointerdown で claim すると、印つきで止まっていたものが動き出してから click の
@@ -105,7 +103,7 @@ export function createDemo(host, {
   const onCapture = (e) => {
     if (!isControl(e)) return;
     gesture = true;
-    if (e.target.closest("input")) holds.clear();
+    if (e.type === "pointerdown" && e.target.closest("input")) holds.userPaused();
     setTimeout(() => { if (gesture) { gesture = false; exclusive?.check(); } });   // 泡立ちが来なかったときの保険
   };
   const onBubble = (e) => {
@@ -163,12 +161,12 @@ export function createDemo(host, {
     exclusive?.check();   // 番でなければ、動き出す前 (最初のフレームの前) に止める
   }
 
-  // 排他に渡す顔。理由つきで止めている間も「進むはずのもの」として数える (番を失えば排他の印も重ねて付く)
+  // 排他に渡す顔。利用者以外の理由で止めている間も「進むはずのもの」として数える (番を失えば排他の印も重ねて付く)
   const leave = exclusive?.join(name, {
     el: stage,
-    get playing() { return !!puppet && (puppet.playing || holds.size > 0); },
-    pause() { hold("exclusive"); },
-    play() { release("exclusive"); },
+    get playing() { return holds.wanting; },
+    pause() { holds.hold("exclusive"); },
+    play() { holds.release("exclusive"); },
   }) ?? null;
 
   if (autostart) start();
@@ -183,14 +181,14 @@ export function createDemo(host, {
     /** reason つき: その理由で止める (理由が全部外れたら動く)。reason なし: 利用者が止めたのと同じ */
     pause(reason) {
       if (!puppet) return;
-      if (reason) hold(reason);
-      else { holds.clear(); puppet.pause(); }
+      if (reason) holds.hold(reason);
+      else { holds.userPaused(); puppet.pause(); }
     },
-    /** reason つき: その理由を外す。reason なし: 利用者の再生と同じ (番でなければ排他が止め直す) */
+    /** reason つき: その理由を外す。reason なし: 利用者の再生と同じ (利用者の理由だけを外し、ほかの理由が残っていれば動かさない) */
     play(reason) {
       if (!puppet) return;
-      if (reason) release(reason);
-      else puppet.play();
+      if (reason) holds.release(reason);
+      else { holds.userPlayed(); if (!holds.any) puppet.play(); }
     },
     get playing() { return !!puppet?.playing; },
     destroy() {

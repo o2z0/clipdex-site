@@ -289,3 +289,46 @@ test("claim した側が利用者に止められていた (印なし) なら、�
   assert.equal(a.calls.pause, 1, "番を失った方は止まる");
   assert.equal(b.calls.play, 0, "利用者が止めたものを動かした");
 });
+
+// ---- I1: claim した demo が 15% 未満しか見えなくなったら claim は終わり、見えている広さの規則に戻る ----
+
+test("claim した B が 15% 未満になったら、A に番が戻る (印つきで止まっていた A は動く)", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);
+  ex.claim("features");
+  assert.equal(b.playing, true);
+  assert.equal(a.playing, false);
+  io.see(b.el, 0.1);           // B が画面から外れていく (先頭はずっと A のまま)
+  assert.equal(ex.turn("hero"), true);
+  assert.equal(a.calls.play, 1);
+  assert.equal(a.playing, true);
+  assert.equal(b.playing, false);
+});
+
+test("claim した B が 15% 未満になっても、利用者が止めていた A は動かさない (番だけ戻る)", () => {
+  const io = fakeIO();
+  const ex = createExclusive({ IntersectionObserver: io.IO });
+  const a = fakeDemo("hero");
+  const b = fakeDemo("features");
+  ex.join("hero", a); ex.join("features", b);
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);           // b は排他で止まる (印つき)
+  a.playing = false;           // a は利用者が止めた (印なし)
+  ex.claim("features");
+  assert.equal(b.playing, true);
+  io.see(b.el, 0.1);
+  assert.equal(ex.turn("hero"), true);
+  assert.equal(a.calls.play, 0, "利用者が止めたものを動かした");
+  assert.equal(b.playing, false, "番を失った B は止まる");
+});
+
+test("claim した B は 15% 以上見えている間は、同じ先頭の知らせでは番を失わない", () => {
+  const { io, ex, a, b } = setup();
+  io.see(a.el, 0.6);
+  io.see(b.el, 0.3);
+  ex.claim("features");
+  io.see(b.el, 0.15);
+  io.see(a.el, 0.7);
+  assert.equal(ex.turn("features"), true);
+});

@@ -3,7 +3,9 @@
 //   - 見え方: 要素ごとに IntersectionObserver で見張り、画面で見えている広さ (intersectionRect の幅 × 高さ、CSS px) が
 //     一番大きいものが先頭。要素の 15% 未満しか見えていないものは先頭になれない。広さが並んだら今の番のまま。
 //     番が移るのは、先頭が前と替わったときだけ (同じ先頭の知らせが続いても番は動かさない)
-//   - 利用者の操作: claim(name) でその demo がすぐ番になる。次に見え方の先頭が替わるまで番のまま
+//   - 利用者の操作: claim(name) でその demo がすぐ番になる。次に見え方の先頭が替わるまで番のまま。
+//     ただし claim した demo が 15% 未満しか見えなくなったら claim は終わり、見え方の規則に戻る
+//     (claim したものが画面の外へ出たのに、見えている方が止まったまま、を作らない)
 // 番でない demo が進んでいたら pause() して「排他で止めた」印を付け、番が戻ってきたら印のあるものだけ play() する。
 // 印の無い止まり方 (利用者が止めた・入口の傾きで止めた・まだ作っていない) は、番が来ても動かさない。
 // 先頭になれるものが無い (どれも 15% 未満・まだ知らせが無い) 間は今の番のまま、番が居なければ先に join した方
@@ -16,7 +18,8 @@ const MIN_RATIO = 0.15;   // 先頭になれる、要素のうち見えている
 export function createExclusive({ IntersectionObserver: IO = globalThis.IntersectionObserver ?? null } = {}) {
   const members = [];   // { name, demo, el, ratio, area, held }。並びは join した順
   let current = null;   // 今の番
-  let leader = null;    // 最後に見え方で決めた先頭 (これが替わったときだけ番を移す)
+  let leader = null;    // 最後に見え方で決めた先頭 (claim の間は、これが替わったときだけ番を移す)
+  let claimed = null;   // claim で番になった demo (15% 未満になるか、先頭が替わるまで)
   let checking = false, again = false;
 
   const io = IO ? new IO((entries) => {
@@ -26,6 +29,7 @@ export function createExclusive({ IntersectionObserver: IO = globalThis.Intersec
       const r = e.intersectionRect;
       m.ratio = Number(e.intersectionRatio) || 0;
       m.area = r ? Math.max(0, Number(r.width) || 0) * Math.max(0, Number(r.height) || 0) : 0;
+      if (m === claimed && m.ratio < MIN_RATIO) claimed = null;   // claim したものが見えなくなった
     }
     check();
   }, { threshold: THRESHOLD }) : null;
@@ -39,10 +43,11 @@ export function createExclusive({ IntersectionObserver: IO = globalThis.Intersec
     return best;
   }
 
-  /** 番を決め直す: 見え方の先頭が替わったときだけ移す (claim した番を、同じ見え方の知らせで取り返さない) */
+  /** 番を決め直す。claim の間は先頭が替わったときだけ移す (同じ見え方の知らせで取り返さない)。claim が無ければ先頭が番 */
   function decide() {
     const top = rank();
-    if (top && top !== leader) { leader = top; current = top; }
+    if (top && top !== leader) { leader = top; current = top; claimed = null; }
+    else if (top && !claimed) current = top;
     if (!members.includes(current)) current = top ?? members[0] ?? null;
   }
 
@@ -80,6 +85,7 @@ export function createExclusive({ IntersectionObserver: IO = globalThis.Intersec
         if (el && !members.some((x) => x.el === el)) io?.unobserve(el);
         if (current === m) current = null;
         if (leader === m) leader = null;
+        if (claimed === m) claimed = null;
         check();
       };
     },
@@ -92,7 +98,7 @@ export function createExclusive({ IntersectionObserver: IO = globalThis.Intersec
     claim(name) {
       const m = members.find((x) => x.name === name);
       if (!m) return;
-      current = m;
+      current = claimed = m;
       check();
     },
     /** demo が自分で動き出したときに呼ぶ。番でなければ止め直す (印を付けるので、番が来たら動く) */
