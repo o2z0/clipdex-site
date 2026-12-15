@@ -53,7 +53,20 @@ html:not(.js) .features__info .pill-body + .pill-body { margin-top: 28px; }
 
 @media (max-width: 767px) {
   .stage { --features-w: 100%; }
-  .features__demo { border-radius: 9px; }
+  /* 実演は画面の幅いっぱい・3:2 (Masa 2026-12-15): 16:9 で本文の幅に入れると desk が 0.25 倍になり、何をしているか見えなかった。
+     統合窓が正面の章 (data-cam="main") は窓に 1.25 倍で寄る。窓 (LAYOUT.mainFront = 141..1139 × 24..695) が
+     見える範囲 (space の 128..1152 × 19..701) に収まる倍率。3:2 にしたのは、寄ったときに窓の高さが入るように。
+     窓が脇の章 (Finder・フォームと並ぶ) は寄らず、desk (16:9) を枠の上下の真ん中に置く。
+     transform の % は stage 自身の大きさ (枠と同じ) に対して: 横 W、縦 H = W × 2/3、desk の 1px = W / 1280。
+       wide: 上下の余り (853.3 - 720) / 2 ÷ 853.3 = 7.8125%
+       main: 窓の中心 (640, 360) を枠の中心へ。横 0.5 - 640 × 1.25 / 1280 = -12.5%、縦 0.5 - 360 × 1.25 / 853.3 = -2.734375% */
+  .features__demo { box-sizing: content-box; width: auto; margin-inline: calc(50% - 50vw); aspect-ratio: 3 / 2; border-inline: 0; border-radius: 0; }   /* content-box: 上下の線の 2px を除いた中身 (= stage) を 3:2 に */
+  .features-stage { transform-origin: 0 0; transform: translateY(7.8125%); }
+  .features-stage[data-cam="main"] { transform: translate(-12.5%, -2.734375%) scale(1.25); }
+  /* 章のラベルは番号だけ (Masa 2026-12-15): 帯が 15〜70px しかなく、名前は「1…」に潰れていた。名前は下の説明の見出しに出る。
+     文字を消すのは見た目だけ (font-size: 0)。ボタンの名前 (読み上げ) には章の名前が残る */
+  .features__rail .puppet-timeline__label { font-size: 0; }
+  .features__rail .puppet-timeline__num { margin-inline-end: 0; font-size: 12px; opacity: 1; }
   .features__info .pill-body { font-size: 14px; }
   .pill-body .facts { font-size: 13px; }
 }

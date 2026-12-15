@@ -710,10 +710,13 @@ async function railAlign(base, path) {
       await showFeatures(page);
       return page.ev(`[...document.querySelectorAll('.puppet-timeline')].map((rail) => {
         const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-        return { rail: rail.classList[0], gap: mid(rail.querySelector('.puppet-timeline__toggle')) - mid(rail.querySelector('.puppet-timeline__bar')) };
+        // 狭い幅の FEATURES は章のラベルを番号だけにする (名前が「1…」に潰れていた, Masa 2026-12-15)。番号が省略されないこと
+        const cut = [...rail.querySelectorAll('.puppet-timeline__label')].filter((l) => l.scrollWidth > l.clientWidth).length;
+        return { rail: rail.classList[0], gap: mid(rail.querySelector('.puppet-timeline__toggle')) - mid(rail.querySelector('.puppet-timeline__bar')), cut };
       })`);
     });
     if (rails.length !== 2 || rails.some((r) => Math.abs(r.gap) > 1)) failures.push(`${width}px ${JSON.stringify(rails)}`);
+    if (width === 375 && rails.some((r) => r.rail === "features__rail" && r.cut)) failures.push(`${width}px FEATURES の章ラベルが省略されている ${JSON.stringify(rails)}`);
   }
   return failures.join("; ");
 }
@@ -1299,6 +1302,63 @@ async function featuresScope(base, path) {
 }
 
 // 止めている間に幅を 1440 → 900 → 1440 と変えても、カーソルは今の的の中心に付いている (4px 以内、Review Focus 5)
+// 狭い幅 (375) の FEATURES は画面の幅いっぱい・3:2 で、統合窓が正面の章だけ窓に寄る (Masa 2026-12-15)。
+// 全部の時刻を 0.25 秒刻みに送り、(1) カーソル (の先) が枠の外に出ない (2) 寄った章で統合窓が枠に収まる
+// (3) カーソルの先を desk の座標 (1280 × 720) に直した点が、広い幅 (1440、寄らない) の同じ時刻と一致する。
+// 寄るのは stage 自身の transform で、puppet が測るときに吸収する前提 (puppet.js の measureCss)。吸収できていなければ (3) で落ちる
+async function featuresNarrow(base, path) {
+  const failures = [];
+  const runs = {};
+  for (const [width, height] of [[375, 812], [1440, 900]]) {
+    runs[width] = await visit(base, path, { width, height }, async (page) => {
+      await showFeatures(page);
+      return page.ev(`(async () => {
+        const rail = document.querySelector('.features__rail');
+        const toggle = rail.querySelector('.puppet-timeline__toggle');
+        if (/一時停止|Pause/.test(toggle.getAttribute('aria-label'))) toggle.click();
+        const scrub = rail.querySelector('.puppet-timeline__scrub');
+        const frame = document.querySelector('.features__demo');
+        const stage = document.querySelector('.features-stage');
+        const desk = stage.querySelector('.desk');
+        const main = stage.querySelector('.desk-main');
+        const cursor = stage.querySelector('.puppet-cursor');
+        const inside = (b, f) => b.left >= f.left - 1 && b.right <= f.right + 1 && b.top >= f.top - 1 && b.bottom <= f.bottom + 1;
+        const out = { cams: {}, cursorOut: [], mainOut: [], points: {} };
+        for (let i = 0; i * 0.25 <= Number(scrub.max); i++) {
+          const t = i * 0.25;
+          scrub.value = t; scrub.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise((res) => setTimeout(res, 15));
+          const f = frame.getBoundingClientRect();
+          const cam = stage.dataset.cam;
+          out.cams[cam] = (out.cams[cam] ?? 0) + 1;
+          if (cam === 'main' && innerWidth < 768 && !inside(main.getBoundingClientRect(), f)) out.mainOut.push(t);
+          if (cursor.dataset.visible !== 'true') continue;
+          const s = stage.getBoundingClientRect().width / stage.offsetWidth;
+          const c = cursor.getBoundingClientRect();
+          const tip = [c.left + 3 * s, c.top + 2 * s];   // ARROW_HOT (puppet.js)
+          if (tip[0] < f.left - 1 || tip[0] > f.right + 1 || tip[1] < f.top - 1 || tip[1] > f.bottom + 1) out.cursorOut.push(t);
+          const d = desk.getBoundingClientRect(), k = d.width / 1280;
+          out.points[i] = [(tip[0] - d.left) / k, (tip[1] - d.top) / k];
+        }
+        return out;
+      })()`);
+    });
+  }
+  const narrow = runs[375], wide = runs[1440];
+  if (!(narrow.cams.main > 0 && narrow.cams.wide > 0)) failures.push(`375px 寄る章と引く章の両方が無い ${JSON.stringify(narrow.cams)}`);
+  for (const [w, r] of Object.entries(runs)) {
+    if (r.cursorOut.length) failures.push(`${w}px カーソルが枠の外 t=${r.cursorOut.slice(0, 8).join(",")}`);
+    if (r.mainOut.length) failures.push(`${w}px 寄った章で統合窓が枠からはみ出す t=${r.mainOut.slice(0, 8).join(",")}`);
+  }
+  // 375 の 1 px は desk の約 2.7 px (0.293 × 1.25 で割る)。丸めを見込んで 6 px まで
+  const off = Object.keys(wide.points).filter((i) => narrow.points[i])
+    .map((i) => [i * 0.25, Math.hypot(narrow.points[i][0] - wide.points[i][0], narrow.points[i][1] - wide.points[i][1])])
+    .filter(([, dist]) => dist > 6);
+  if (Object.keys(wide.points).length < 20) failures.push(`カーソルの点が少ない ${Object.keys(wide.points).length}`);
+  if (off.length) failures.push(`375px のカーソルが 1440px と違う所を指す ${JSON.stringify(off.slice(0, 6).map(([t, d]) => [t, Math.round(d)]))}`);
+  return failures.join("; ");
+}
+
 async function featuresResize(base, path) {
   const selectors = featureTargets(path).map(([, s]) => s);
   const page = await openPage({ url: new URL(path, base).href, width: 1440, height: 900 });
@@ -1451,7 +1511,7 @@ async function loadTask(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "rail-align": railAlign, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize, loadTask };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "rail-align": railAlign, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize, featuresNarrow, loadTask };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { featuresConfig, demoLabel, infoState, needsMet, createLiveGate, USER_ANNOUNCE_MS, chapterStillTime, STILL_TAIL } from "../../assets/lp/features/features.js";
+import { featuresConfig, demoLabel, infoState, needsMet, createLiveGate, USER_ANNOUNCE_MS, chapterStillTime, STILL_TAIL, cameraOf } from "../../assets/lp/features/features.js";
 import { editionFeatures } from "../../assets/lp/demo/edition.js";
 
 const MAS_IDS = ["history", "registered", "drag", "search", "picker", "report"];
@@ -172,4 +172,13 @@ test("chapterStillTime: 実際の台本で、止めた場面はどの章でも�
       });
     }
   }
+});
+
+test("cameraOf: 統合窓が正面なら main、脇なら wide (mainZoom が無ければ前の窓で決める)", () => {
+  assert.equal(cameraOf({ mainZoom: 1 }), "main");
+  assert.equal(cameraOf({ mainZoom: 0 }), "wide");
+  assert.equal(cameraOf({ mainZoom: 0, front: "main" }), "wide");   // mainZoom が先
+  assert.equal(cameraOf({ front: "main" }), "main");
+  assert.equal(cameraOf({ front: "editor" }), "wide");
+  assert.equal(cameraOf({}), "wide");
 });

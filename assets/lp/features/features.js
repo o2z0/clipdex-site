@@ -93,6 +93,19 @@ export function chapterStillTime(index, chapters, markTime, duration, { still = 
   return Math.max(start, end - STILL_TAIL);
 }
 
+/** カメラの向き: 統合窓が正面 (mainZoom 1) なら "main"、脇 (0) なら "wide"。既定は desktop.js の update と同じ */
+export function cameraOf(view) {
+  return (view.mainZoom ?? (view.front === "main" ? 1 : 0)) >= 0.5 ? "main" : "wide";
+}
+
+// 狭い幅 (features.css) では、統合窓が正面の章だけ窓に寄る。寄り方は CSS が stage[data-cam] で決める (広い幅では何もしない)。
+// 向きは絵を描くたび (puppet が的を測る前の beforeFrame も含む) に書く: 章の境目で窓の置き場と同時に切り替わる。
+// stage 自身の transform は puppet が測るときに吸収する (puppet.js の measureCss の f) ので、カーソルの的はずれない
+function withCamera(stage, desk) {
+  const update = desk.update;
+  return { ...desk, update(view) { update.call(desk, view); stage.dataset.cam = cameraOf(view); } };
+}
+
 /**
  * @param section FEATURES の section。中身: div.features__demo[data-features] (> .features__host = 実演を組む所、
  *   noscript > img.features__fallback = JS なしの静止画) / .features__rail (時間軸) / .features__info (説明)
@@ -141,7 +154,7 @@ export function createFeatures(section, { lang = "ja", edition = "mas", reduced 
   // Finder・フォーム・ドラッグの影は組んだ時点では素のまま見える作りなので、この順でないと一瞬出る
   const demo = createDemo(host, {
     script,
-    mountDesk: (stage) => mountDesktop(stage, { lang, edition: kind, badges: badgeFor(kind, { has13 }), tier: "pro", features: true, daily: FEATURE_DAILY }),
+    mountDesk: (stage) => withCamera(stage, mountDesktop(stage, { lang, edition: kind, badges: badgeFor(kind, { has13 }), tier: "pro", features: true, daily: FEATURE_DAILY })),
     data, lang, rail,
     label: demoLabel(kind, lang, chapters),
     loop: !reduced,   // reduced: 再生ボタンで流しても最後で止まる (入口と同じ)。回り続けない
