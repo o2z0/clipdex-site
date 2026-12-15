@@ -495,7 +495,7 @@ export const collect = {
   },
 };
 
-// ---------------------------------------------------------------- 8. 選んだ順に貼る (フル版の Paste Stack)
+// ---------------------------------------------------------------- 8. 順番に貼る (フル版の Paste Stack)
 // 履歴で 3 行 (クリック + ⇧クリック) → ⇧↵ → パネルにコピーした順 (古いものから、PasteStackSelection.swift:6-17) で積まれ、
 // 直前のアプリ (「メモを追加」のフォーム。ブラウザと同じ場所に出す) へ → 欄を押して ⌘V のたびに 1 件ずつ
 const stackCopies = (lang, now) => [
@@ -505,7 +505,7 @@ const stackCopies = (lang, now) => [
 ];
 export const stack = {
   id: "stack",
-  label: { ja: "選んだ順に貼る", en: "Paste in order" },
+  label: { ja: "順番に貼る", en: "Paste in order" },   // アプリの「順番に貼り付け」/ "Paste in Order"。選んだ順ではない (履歴はコピーした順、登録したものは並び順)
   steps: () => [
     { mark: "stack" },
     { wait: 0.5 },

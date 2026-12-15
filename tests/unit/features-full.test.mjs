@@ -28,7 +28,7 @@ function setup(lang = "ja") {
 
 const IDS = ["autopaste", "registered", "drag", "search", "picker", "collect", "stack", "report", "archive"];
 
-test("章は 9 つ、この順で、コピーしながら積む は 選んだ順に貼る の前", () => {
+test("章は 9 つ、この順で、コピーしながら積む は 順番に貼る の前", () => {
   assert.deepEqual(FEATURES_FULL.chapters.map((c) => c.at), IDS);
   assert.deepEqual(FEATURES_FULL.chapters.map((c) => c.info), IDS.map((id) => `feat-${id}`));
   assert.ok(IDS.indexOf("collect") < IDS.indexOf("stack"));
