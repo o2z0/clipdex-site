@@ -372,7 +372,7 @@ export const search = {
 const PICK = 1;   // 定型文の 2 番目
 export const picker = {
   id: "picker",
-  label: { ja: "⇧⌘V", en: "Open with ⇧⌘V" },
+  label: { ja: "⇧⌘V", en: "⇧⌘V" },   // ja / en ともキーだけ (Masa 2026-12-15)
   steps: (lang, { numberKeys = false, autoPaste = false } = {}) => [
     { mark: "picker" },
     { wait: 0.4 },
