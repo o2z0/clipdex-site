@@ -700,6 +700,24 @@ async function showFeatures(page) {
   await sleep(300);
 }
 
+// 時間軸 (入口・FEATURES) の再生ボタンの中心が帯の中心の高さにある。ボタンだけ 28px に縮めて 8px 上にずれていた (Masa 2026-12-15)。
+// 時間軸は見えてから組まれるので、入口を起き上がり切らせ、FEATURES まで送ってから測る
+async function railAlign(base, path) {
+  const failures = [];
+  for (const width of [1280, 375]) {
+    const rails = await visit(base, path, { width, height: 900 }, async (page) => {
+      await riseToEnd(page);
+      await showFeatures(page);
+      return page.ev(`[...document.querySelectorAll('.puppet-timeline')].map((rail) => {
+        const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+        return { rail: rail.classList[0], gap: mid(rail.querySelector('.puppet-timeline__toggle')) - mid(rail.querySelector('.puppet-timeline__bar')) };
+      })`);
+    });
+    if (rails.length !== 2 || rails.some((r) => Math.abs(r.gap) > 1)) failures.push(`${width}px ${JSON.stringify(rails)}`);
+  }
+  return failures.join("; ");
+}
+
 const FEATURES_STATE = `(() => {
   const rail = document.querySelector('.features__rail');
   const scrub = rail?.querySelector('.puppet-timeline__scrub');
@@ -1433,7 +1451,7 @@ async function loadTask(base, path) {
   return failures.join("; ");
 }
 
-const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize, loadTask };
+const checks = { boot, widths, fit, reduced, idle, "reload-mid": reloadMid, nojs, resize, hero, "hero-back": heroBack, "hero-hidden": heroHidden, "hero-badges": heroBadges, "hero-seek": heroSeek, "hero-rail": heroRail, "rail-align": railAlign, "store-facts": storeFacts, nudge, "nudge-rail": nudgeRail, frames, features, featuresLoop, "features-live": featuresLive, featuresExclusive, featuresOffscreen, featuresLang, featuresEdition, featuresFrames, featuresHeading, featuresReduced, featuresScope, featuresResize, loadTask };
 
 async function main() {
   const { base, only, pages } = parseArgs(process.argv.slice(2));

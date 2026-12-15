@@ -28,7 +28,7 @@ html:not(.js) .features__fallback { display: block; width: 100%; height: 100%; o
   margin: 14px auto 0;
   color: var(--text);
 }
-.features__rail .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: -6px; }
+.features__rail .puppet-timeline__toggle { inline-size: 28px; block-size: 28px; margin-top: 2px; }   /* 帯は 32px のボタンの中心 (16px) に置かれるので、28px なら上に (32 - 28) / 2 = 2px 足して中心を揃える */
 html:not(.js) .features__rail { display: none; }
 
 /* 説明: 全部の章を同じ升に重ね、今の章だけ見せる (升の高さ = 一番長い章。章が替わってもページの下が動かない)。

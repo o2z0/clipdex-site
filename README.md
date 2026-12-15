@@ -26,7 +26,7 @@ node tests/cdp/probe.mjs http://127.0.0.1:8765 --pages / /en/ /full/ /en/full/
 bash tools/originality.sh
 ```
 
-probe の検査名 (入口): boot / widths / fit / reduced / idle / reload-mid / nojs / resize / hero / hero-back / hero-hidden / hero-badges / hero-seek / hero-rail / store-facts / nudge / nudge-rail / frames。FEATURES: features / featuresExclusive / featuresOffscreen / featuresLang / featuresEdition / featuresFrames / featuresHeading / featuresReduced / featuresScope / featuresResize / featuresLoop / features-live。読み込み: loadTask (main.js のタスクが 50ms 以内)。`--only <名前>` で 1 つだけ流せる。
+probe の検査名 (入口): boot / widths / fit / reduced / idle / reload-mid / nojs / resize / hero / hero-back / hero-hidden / hero-badges / hero-seek / hero-rail / rail-align / store-facts / nudge / nudge-rail / frames。FEATURES: features / featuresExclusive / featuresOffscreen / featuresLang / featuresEdition / featuresFrames / featuresHeading / featuresReduced / featuresScope / featuresResize / featuresLoop / features-live。読み込み: loadTask (main.js のタスクが 50ms 以内)。`--only <名前>` で 1 つだけ流せる。
 
 ### 検証の記録 (2026-11-12、redesign ブランチ)
 
