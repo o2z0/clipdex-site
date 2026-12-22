@@ -128,10 +128,10 @@
 <td>Settings → Data → "All Data" → "Delete All"</td>
 </tr>
 <tr>
-<td>Clipboard history (the text you copied, together with its formatting data [RTF / HTML]; when you copy a file or folder, its name and a reference to the original file)</td>
+<td>Clipboard history (the text you copied, together with its formatting data [RTF / HTML]; when you copy a file or folder, its name and a reference to the original item)</td>
 <td>When a copy is detected (only while this feature is enabled)</td>
 <td>Off (opt-in)</td>
-<td>Once the item limit is exceeded, the oldest entries are removed automatically. The free tier is fixed at 30 items; Pro is 50–1,000 (200 by default). Formatting data and file references are treated as part of the text and are deleted along with it</td>
+<td>Once the item limit is exceeded, the oldest entries are removed automatically. The free tier is fixed at 30 items; Pro is 50–1,000 (200 by default). Formatting data and file references are treated as part of each entry and are deleted along with it</td>
 <td>Settings → Data → "Clipboard History" → "Delete", or "All Data"</td>
 </tr>
 <tr>
@@ -168,7 +168,7 @@
 <h2 id="opt-in">4. What is not stored by default (opt-in)</h2>
 <p>The following three are <strong>all off initially</strong> and only begin storing content once you explicitly turn them on in Settings.</p>
 <ul>
-  <li><strong>Clipboard history</strong> — the text you copied, together with its formatting data (RTF / HTML), and references to files you copied</li>
+  <li><strong>Clipboard history</strong> — the text you copied, together with its formatting data (RTF / HTML), and the name of any file or folder you copied, with a reference to it</li>
   <li><strong>Image clips</strong> — images you copied</li>
   <li><strong>Paste records</strong> — the text you pasted (Pro only)</li>
 </ul>
@@ -183,8 +183,8 @@
 </ul>
 <p>Stored formatting data is never transmitted, just like every other kind of data (see section 1). There is no separate switch for formatting data; it follows the clipboard history switch. The size limit is 2 MB per format in history and 512 KB per format when an item is moved into Saved Items. Beyond that, only the formatting for that format is dropped and the plain text is stored as usual.</p>
 
-<p><strong>About file references</strong>: While clipboard history is enabled, copying a single file or folder (other than an image file) stores not only its name but also a reference to the original file (a macOS "bookmark"). This lets you paste the item from history as the file itself. <strong>The contents of the file are not stored</strong>.</p>
-<p>The reference includes details such as the file's name, the path to its location (which includes your macOS user name if the file is in your home folder), and the name of the disk. There is no separate switch for file references; they follow the clipboard history switch. They are never transmitted (see section 1).</p>
+<p><strong>About file references</strong>: While clipboard history is enabled, if you copy a single file or folder (other than an image file), the app stores its name and a reference to the original item (macOS bookmark data). This lets you paste the actual file or folder from history. <strong>The contents of the file are not stored</strong>.</p>
+<p>The reference contains details such as the file name, its path (which includes your macOS user name if the file is in your home folder), and the disk name. Stored file references are never transmitted (see section 1). There is no separate switch for file references; they follow the clipboard history switch.</p>
 
 <h2 id="exclusions">5. How sensitive content is kept out</h2>
 <p>Even with the opt-in features above turned on, the app excludes sensitive information from its records in the following ways.</p>
