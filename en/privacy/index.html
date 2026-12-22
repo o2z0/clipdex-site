@@ -28,7 +28,7 @@
 <div class="wrap">
 <nav class="edition-switch" aria-label="Edition"><span aria-current="page">ClipDex for the App Store</span><a href="/en/full/privacy/">ClipDex FULL</a></nav>
 <h1>Privacy Policy (ClipDex for the App Store)</h1>
-<p class="meta">Last updated: November 19, 2026</p>
+<p class="meta">Last updated: December 22, 2026</p>
 <p class="meta">This is the privacy policy for <strong>ClipDex for the App Store</strong>. For ClipDex FULL, downloaded from this site, see <a href="/en/full/privacy/">its privacy policy</a>.</p>
 <p>ClipDex for the App Store ("the app"), distributed on the Mac App Store, manages clipboard history and Saved Items (snippets, images and videos) on macOS. By its very nature, the app touches highly sensitive information. That is why it was built from the start around a single principle: <strong>none of the data it collects is ever sent anywhere</strong>.</p>
 
@@ -55,10 +55,10 @@
 <td>Settings → "All Data" → "Delete All"</td>
 </tr>
 <tr>
-<td>Clipboard history (the text you copied, together with its formatting data [RTF / HTML])</td>
+<td>Clipboard history (the text you copied, together with its formatting data [RTF / HTML]; when you copy a file or folder, its name and a reference to the original file)</td>
 <td>When a copy is detected (only while this feature is enabled)</td>
 <td>Off (opt-in)</td>
-<td>Once the item limit is exceeded, the oldest entries are removed automatically. The free tier is fixed at 30 items; Pro is 50–1,000 (200 by default). Formatting data is treated as part of the text and is deleted along with it</td>
+<td>Once the item limit is exceeded, the oldest entries are removed automatically. The free tier is fixed at 30 items; Pro is 50–1,000 (200 by default). Formatting data and file references are treated as part of the text and are deleted along with it</td>
 <td>Settings → "Clipboard History" → "Delete", or "All Data"</td>
 </tr>
 <tr>
@@ -88,7 +88,7 @@
 <h2>4. What is not stored by default (opt-in)</h2>
 <p>The following two are <strong>all off initially</strong> and only begin storing content once you explicitly turn them on in Settings.</p>
 <ul>
-  <li><strong>Clipboard history</strong> — the text you copied, together with its formatting data (RTF / HTML)</li>
+  <li><strong>Clipboard history</strong> — the text you copied, together with its formatting data (RTF / HTML), and references to files you copied</li>
   <li><strong>Image clips</strong> — images you copied</li>
 </ul>
 <p>Unless you turn these on, all the app stores are numbers — counts, character counts, times of day — and the identifiers of the apps you copied from. The content itself is not stored.</p>
@@ -101,6 +101,9 @@
 <li>The name and version of the app used to copy</li>
 </ul>
 <p>Stored formatting data is never transmitted, just like every other kind of data (see section 1). There is no separate switch for formatting data; it follows the clipboard history switch. The size limit is 2 MB per format in history and 512 KB per format when an item is moved into Saved Items. Beyond that, only the formatting for that format is dropped and the plain text is stored as usual.</p>
+
+<p><strong>About file references (added in version 1.3)</strong>: While clipboard history is enabled, copying a single file or folder (other than an image file) stores not only its name but also a reference to the original file (a macOS "bookmark"). This lets you paste the item from history as the file itself. <strong>The contents of the file are not stored</strong>.</p>
+<p>The reference includes details such as the file's name, the path to its location (which includes your macOS user name if the file is in your home folder), and the name of the disk. There is no separate switch for file references; they follow the clipboard history switch. They are never transmitted (see section 1).</p>
 
 <h2>5. How sensitive content is kept out</h2>
 <p>Even with the opt-in features above turned on, the app excludes sensitive information from its records in the following ways.</p>
