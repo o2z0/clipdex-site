@@ -87,7 +87,7 @@
       <noscript data-fallback><img class="features__fallback" loading="lazy" src="/assets/features-poster.jpg" width="1920" height="1080" alt="クリップボード履歴の一覧。Safari・Figma・Finder からコピーした文章・色・画像のファイルが、コピー元のアプリのアイコンと時刻つきで並んでいる。"></noscript>
     </div>
     <div class="features__rail"></div>
-    <!-- data-needs の行は公開中の App Store 版 (1.1) に無い機能。hidden にしておき、features.js が demo/edition.js の MAS_HAS_1_3 に従って出す -->
+    <!-- data-needs の行は版の機能に依る (App Store 版は 1.3 から)。features.js が demo/edition.js に従って出し入れする -->
     <div class="features__info" aria-live="polite">
       <div class="pill-body" id="feat-history">
         <h3 class="features__name">履歴</h3>
@@ -114,7 +114,7 @@
         <ul class="facts">
           <li>他のアプリへドラッグしてそのまま渡せる</li>
           <li>テキストはエディタやメールに、そのまま文字として入る</li>
-          <li data-needs="fileDrag" hidden>画像は Finder にファイルとして置ける</li>
+          <li data-needs="fileDrag">画像は Finder にファイルとして置ける</li>
         </ul>
       </div>
       <div class="pill-body" id="feat-search">
@@ -132,7 +132,7 @@
           <li>履歴・登録・グループをタブで切り替えられる</li>
           <li>画像はその場で大きく確認できる（寸法とファイル容量も）</li>
           <li><kbd>esc</kbd>または<kbd>⌘</kbd><kbd>W</kbd>で閉じる。<kbd>⌘</kbd> を押しながら選べば窓に留まり、続けてコピーできる</li>
-          <li data-needs="numberKeys" hidden><kbd>1</kbd>〜<kbd>9</kbd> を押すと、上から N 番目の 1 件をすぐ取り出せる（行に番号が出る）</li>
+          <li data-needs="numberKeys"><kbd>1</kbd>〜<kbd>9</kbd> を押すと、上から N 番目の 1 件をすぐ取り出せる（行に番号が出る）</li>
         </ul>
       </div>
       <div class="pill-body" id="feat-report">

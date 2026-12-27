@@ -633,13 +633,13 @@ async function heroHidden(base, path) {
   });
 }
 
-// 入口の窓の行の番号バッジ: App Store 版のページは 1.3 の公開まで 0 個、フル版は 1 個以上 (同じ部品がスクショでは出す)
+// 入口の窓の行の番号バッジ: どのページも 1 個以上 (App Store 版は 1.3 から)
 async function heroBadges(base, path) {
   return visit(base, path, {}, async (page) => {
     const failures = [];
     await riseToEnd(page);
     const n = await page.ev(`document.querySelectorAll('.hero-stage .cdx-badge').length`);
-    if (STORE_PAGES.has(path) ? n !== 0 : n < 1) failures.push(`番号バッジ ${n} 個 (${STORE_PAGES.has(path) ? "App Store 版は 0" : "フル版は 1 以上"})`);
+    if (n < 1) failures.push(`番号バッジ ${n} 個 (1 以上のはず)`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");
   });
@@ -1109,8 +1109,8 @@ async function featuresLang(base, path) {
   });
 }
 
-// App Store 版 (/ と /en/): 全章を 0.5 秒刻みで seek し、どの時点でも 1.1 に無いものが出ない (Review Focus 3)。
-// Paste Stack のパネル・ペースト記録・見えている Finder・番号バッジ
+// App Store 版 (/ と /en/): 全章を 0.5 秒刻みで seek し、どの時点でもフル版だけのもの (Paste Stack のパネル・ペースト記録) が出ない。
+// 1.3 からあるもの (見えている Finder・番号バッジ) は 1 回以上出る
 async function featuresEdition(base, path) {
   if (!STORE_PAGES.has(path)) return "";
   return visit(base, path, { width: 1440, height: 900 }, async (page) => {
@@ -1120,7 +1120,7 @@ async function featuresEdition(base, path) {
     const times = [];
     for (let t = 0; t <= max + 1e-6; t += 0.5) times.push(Number(Math.min(t, max).toFixed(3)));
     const seen = { rows: 0, scenes: new Set() };
-    const appeared = {};   // 出てはいけないもの → 最初の時刻と出た回数
+    const appeared = {};   // 版に依るもの → 最初の時刻と出た回数
     for (let i = 0; i < times.length; i += 20) {
       const part = times.slice(i, i + 20);
       const result = await page.ev(`(async () => {
@@ -1146,7 +1146,9 @@ async function featuresEdition(base, path) {
       }
     }
     // 検査が空振りでない: 全章を通っていて、一覧の行が実際に描かれている
-    for (const [what, { first, n }] of Object.entries(appeared)) failures.push(`${what}が出ている (t=${first} から ${n} 回)`);
+    const since13 = ["見えている Finder", "番号バッジ"];
+    for (const [what, { first, n }] of Object.entries(appeared)) if (!since13.includes(what)) failures.push(`${what}が出ている (t=${first} から ${n} 回)`);
+    for (const what of since13) if (!appeared[what]) failures.push(`${what}が 1 回も出ない (1.3 の機能)`);
     if (seen.scenes.size < featureChapters(path).length || seen.rows < 10) failures.push(`seek が全章を通っていない scenes=${[...seen.scenes]} rows=${seen.rows}`);
     if (page.errors.length) failures.push(errorsOf(page));
     return failures.join("; ");

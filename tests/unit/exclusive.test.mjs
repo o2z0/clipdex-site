@@ -162,13 +162,13 @@ test("chapterIndexAt: 時刻と章の開始時刻から今の章を出す", () =
 });
 
 test("editionFeatures: full は全部、mas は 1.3 の 3 つだけ has13 に従う", () => {
-  assert.equal(MAS_HAS_1_3, false);
+  assert.equal(MAS_HAS_1_3, true);
   assert.equal(editionFeatures("mas", { has13: false }).badges, false);
   assert.equal(editionFeatures("mas", { has13: true }).fileDrag, true);
   assert.equal(editionFeatures("full").autoPaste, true);
   assert.deepEqual(editionFeatures("full"), { badges: true, numberKeys: true, fileDrag: true, autoPaste: true, stack: true, archive: true });
   assert.deepEqual(editionFeatures("mas", { has13: true }), { badges: true, numberKeys: true, fileDrag: true, autoPaste: false, stack: false, archive: false });
-  assert.deepEqual(editionFeatures("mas"), { badges: false, numberKeys: false, fileDrag: false, autoPaste: false, stack: false, archive: false });
+  assert.deepEqual(editionFeatures("mas"), { badges: true, numberKeys: true, fileDrag: true, autoPaste: false, stack: false, archive: false });
 });
 
 // ---- R3: 番は「画面で見えている広さ」で決める。要素の 15% 未満しか見えていなければ番を取れない ----

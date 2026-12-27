@@ -2,7 +2,7 @@
 // 入口と違い、窓は傾かないので最初から作り、最後の章のあと 1 章目に戻って回り続ける (loop)。
 // 画面の外・タブ裏で止まるのは puppet の既定、入口と同時に進まないのは exclusive (main.js が 1 つ作って両方に渡す)。
 // 説明 (pill-body) は HTML に書いてあり、ここでは今の章のものに is-active を付けるだけ (ほかの章は透明なだけで、読み上げでは全部読める)。
-// 版の機能に依る行 (data-needs) は HTML で hidden にしておき、その機能がある版でだけ出す (demo/edition.js の定数 1 つで決まる)
+// 版の機能に依る行 (data-needs) は、その機能がある版でだけ出す (demo/edition.js の定数 1 つで決まる)
 import { createDemo, chapterIndexAt } from "../demo/player.js";
 import { MAS_HAS_1_3, editionFeatures, badgeFor } from "../demo/edition.js";
 import { DATA } from "../app/data.js";

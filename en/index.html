@@ -87,7 +87,7 @@
       <noscript data-fallback><img class="features__fallback" loading="lazy" src="/assets/features-poster-en.jpg" width="1920" height="1080" alt="The clipboard history list. Text, a color, code and image files copied from Safari, Figma, Xcode and Finder, each with the icon of the app it came from and the time."></noscript>
     </div>
     <div class="features__rail"></div>
-    <!-- data-needs の行は公開中の App Store 版 (1.1) に無い機能。hidden にしておき、features.js が demo/edition.js の MAS_HAS_1_3 に従って出す -->
+    <!-- data-needs の行は版の機能に依る (App Store 版は 1.3 から)。features.js が demo/edition.js に従って出し入れする -->
     <div class="features__info" aria-live="polite">
       <div class="pill-body" id="feat-history">
         <h3 class="features__name">History</h3>
@@ -114,7 +114,7 @@
         <ul class="facts">
           <li>Drag items straight into other apps</li>
           <li>Text drops in as text, in editors and mail</li>
-          <li data-needs="fileDrag" hidden>Images land in Finder as files</li>
+          <li data-needs="fileDrag">Images land in Finder as files</li>
         </ul>
       </div>
       <div class="pill-body" id="feat-search">
@@ -132,7 +132,7 @@
           <li>Switch between history, Saved Items and groups with tabs</li>
           <li>Preview images at a larger size, with dimensions and file size</li>
           <li>Close with <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>. Hold <kbd>⌘</kbd> while picking an item to stay in the panel and keep copying</li>
-          <li data-needs="numberKeys" hidden>Press <kbd>1</kbd>–<kbd>9</kbd> to take the Nth item from the top right away (rows show their numbers)</li>
+          <li data-needs="numberKeys">Press <kbd>1</kbd>–<kbd>9</kbd> to take the Nth item from the top right away (rows show their numbers)</li>
         </ul>
       </div>
       <div class="pill-body" id="feat-report">

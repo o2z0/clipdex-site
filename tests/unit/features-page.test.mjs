@@ -105,14 +105,14 @@ for (const page of PAGES) {
     assert.equal(has("feat-drag"), true);
   });
 
-  test(`${page.file}: 版の機能に依る行は App Store 版では hidden (1.3 の公開まで)、フル版では出す`, () => {
+  test(`${page.file}: 版の機能に依る行は両方の版で出す (App Store 版は 1.3 から)`, () => {
     const { panels } = infoOf(page.file);
     const needs = panels.flatMap((p) => p.needs);
     assert.ok(needs.length >= 2, "画像 → Finder と番号キーの行がある");
     const keys = Object.keys(editionFeatures("full"));
     for (const n of needs) {
       assert.ok(keys.includes(n.name), `未知の data-needs: ${n.name}`);
-      assert.equal(n.hidden, page.edition === "mas", `${n.name} の hidden`);
+      assert.equal(n.hidden, false, `${n.name} の hidden`);
     }
   });
 }

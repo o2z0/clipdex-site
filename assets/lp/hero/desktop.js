@@ -82,7 +82,7 @@ export const LAYOUT = {
 };
 
 // 窓はブラウザ・エディタ風 (ツールバー・アドレス欄・書類名。線画は自作でロゴは出さない)。無名の窓の案は Masa の確認で外した (2026-12-11)
-// badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 の公開まで出さない)。スクショは true を渡して常に 1.3 の絵にする
+// badges: 行の番号バッジ。既定は版の定数に従う (App Store 版は 1.3 から出す)。スクショは true を渡して常に 1.3 の絵にする
 // tier: 統合窓の上限の帯の tier ("free" | "pro")。入口は Free、FEATURES は Pro を渡す (main-window.js の mountMainWindow)
 // features: FEATURES の舞台。Finder・フォーム・ドラッグの影を DOM に足す。入口 (既定 false) は DOM が 1 つも増えない
 // daily: 統合窓のレポートの集計 (FEATURES は features/data.js の FEATURE_DAILY を渡す。省略時は app/data.js)

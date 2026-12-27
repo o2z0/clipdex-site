@@ -49,7 +49,7 @@ probe の検査名 (入口): boot / widths / fit / reduced / idle / reload-mid /
 | `assets/lp/app/` | ClipDex の窓の部品 (メイン・ピッカー・Paste Stack・ペースト記録・レポート)。寸法はアプリのコードから写した |
 | `assets/lp/puppet/` | 台本でカーソルを動かす部品と時間軸 (websketch の `parts/puppet-cursor` の写し) |
 
-- FEATURES の節 (`assets/lp/features/`) も同じ部品の実演で、章の時間軸つき・最後の章のあと 1 章目に戻って回り続ける (`createFeatures`)。App Store 版 6 章 (`script-mas.js`) / フル版 9 章 (`script-full.js`)。版の機能の差は `assets/lp/demo/edition.js` の `MAS_HAS_1_3` 1 つで決まる (1.3 の公開後に `true` へ)。JS なしのときは各版の 1 章目の静止画 (`assets/features-poster*.jpg` / `assets/full-features-poster*.jpg`)
+- FEATURES の節 (`assets/lp/features/`) も同じ部品の実演で、章の時間軸つき・最後の章のあと 1 章目に戻って回り続ける (`createFeatures`)。App Store 版 6 章 (`script-mas.js`) / フル版 9 章 (`script-full.js`)。版の機能の差は `assets/lp/demo/edition.js` の `MAS_HAS_1_3` 1 つで決まる (1.3 の公開に合わせて 2026-12-27 に `true`)。JS なしのときは各版の 1 章目の静止画 (`assets/features-poster*.jpg` / `assets/full-features-poster*.jpg`)
 - 画面は時刻の純関数 (`viewAt(state)`)。台本を直したら `tests/unit/hero-*.test.mjs` が「その時刻に何が見えているか」を確かめる
 - 台本の的 (`TARGET` / `TARGET_FULL`) が DOM に無いと、カーソルは黙って仮の点に向かう。probe の `hero` が全部の的の実在を確かめる
 - 窓の部品が LP のページの CSS に引きずられていないかは `bash tools/shots/lp-leak.sh` (どの場面も YMAX 2 以下で合格)
