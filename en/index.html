@@ -160,7 +160,7 @@
         <p class="full-band__name">ClipDex for the App Store</p>
         <ul>
           <li>Picking an item copies it and returns you to your app. You press <kbd>⌘</kbd><kbd>V</kbd></li>
-          <li>No permissions to grant</li>
+          <li>No Accessibility permission needed</li>
           <li class="is-none">Paste in order (Paste Stack)</li>
           <li class="is-none">Paste Records</li>
         </ul>
@@ -240,7 +240,7 @@
       <div class="cell w2"><h3>Undo with <kbd>⌘</kbd><kbd>Z</kbd></h3><p>Undo deletes, reordering and group moves. Redo with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>.</p></div>
       <div class="cell"><h3>Your shortcut</h3><p>Set the shortcut to whatever you like.</p></div>
       <div class="cell full"><h3>Rich text keeps its formatting</h3><p>Bold and colored text is kept with its formatting. Hold <kbd>⌥</kbd> to paste plain text.</p></div>
-      <div class="cell full"><h3>Export and backup</h3><p>Export reports as PNG images. PDF export, CSV and JSON export of statistics, and restoring from a backup require Pro. A backup contains settings and statistics, not the content of your clips.</p></div>
+      <div class="cell full"><h3>Export and backup</h3><p>Export reports as PNG images. PDF export, CSV export of statistics, and backup and restore require Pro. A backup contains settings, statistics and Saved Items (including images and videos), but not clipboard history.</p></div>
     </div>
   </div>
 </section>
@@ -351,7 +351,7 @@
         <div class="ans">
           <p>The biggest difference is <strong>whether picking an item pastes it for you</strong>.</p>
           <ul>
-            <li>ClipDex for the App Store (this page): picking an item copies it and switches back to the previous app; you press <kbd>⌘</kbd><kbd>V</kbd> yourself. It asks for no permissions at all</li>
+            <li>ClipDex for the App Store (this page): picking an item copies it and switches back to the previous app; you press <kbd>⌘</kbd><kbd>V</kbd> yourself. It doesn’t need the Accessibility permission</li>
             <li><a href="/en/full/">ClipDex FULL</a> (distributed on this site): picking an item switches back to the previous app and pastes it. Paste Stack (paste in order) and paste tracking and records are included. It uses the macOS Accessibility permission</li>
           </ul>
           <p>Everything else, including history, Saved Items, search and reports, is the same.</p>
@@ -361,7 +361,7 @@
       <details>
         <summary>Doesn’t it paste automatically after I pick an item?</summary>
         <div class="ans">
-          <p>No. Pasting into other apps automatically requires the macOS Accessibility permission, a very powerful permission that lets an app control keyboard input across the whole system. ClipDex for the App Store chose to ask for no permissions at all.</p>
+          <p>No. Pasting into other apps automatically requires the macOS Accessibility permission, a very powerful permission that lets an app control keyboard input across the whole system. ClipDex for the App Store chose not to ask for it.</p>
           <p>Instead, picking a row copies its content and takes you back to the app you were just using. All you press is <kbd>⌘</kbd><kbd>V</kbd>.</p>
           <p>If you want automatic pasting, use <a href="/en/full/">ClipDex FULL</a>, distributed on this site.</p>
         </div>
@@ -415,7 +415,7 @@
       <details>
         <summary>What does a backup contain?</summary>
         <div class="ans">
-          <p>Settings and statistics (the numbers behind the reports). Clipboard history, Saved Items, and image and video files are not included.</p>
+          <p>Settings, statistics (the numbers behind the reports), and Saved Items, including images and videos. Clipboard history is not included.</p>
         </div>
       </details>
       <details>
